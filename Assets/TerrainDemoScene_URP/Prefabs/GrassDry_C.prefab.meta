@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: a7f58e448bece5e4ca0f3a10e76c88d2
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 145808
+  packageName: Terrain Asset Pack | Terrain Sample
+  packageVersion: 2.1.0
+  assetPath: Assets/TerrainDemoScene_URP/Prefabs/GrassDry_C.prefab
+  uploadId: 998046

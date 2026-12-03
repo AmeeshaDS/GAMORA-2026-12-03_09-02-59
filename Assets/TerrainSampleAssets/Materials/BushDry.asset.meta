@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: afb9f9c6f86faeb4fa9392208376d70f
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 145808
+  packageName: Terrain Asset Pack | Terrain Sample
+  packageVersion: 2.1.0
+  assetPath: Assets/TerrainSampleAssets/Materials/BushDry.asset
+  uploadId: 998046
