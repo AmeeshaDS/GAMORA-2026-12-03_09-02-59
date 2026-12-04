@@ -1,0 +1,451 @@
+fileFormatVersion: 2
+guid: 90fe817543e12ad4887409ffb22a1823
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Black_
+    second: {fileID: 2100000, guid: c49edfc5f5b797a4c9c6339f792e1d9e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Brown_Stone_Masonry_
+    second: {fileID: 2100000, guid: 629adc2fea924aa4a91d780ddda5a58e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Brown_Tiles_
+    second: {fileID: 2100000, guid: 5d2eb85286438d146963df3827658266, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Metal_
+    second: {fileID: 2100000, guid: 4e05d4dd56389084385c37f1891e7746, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Plank_
+    second: {fileID: 2100000, guid: 39ad5c162e9daa2478645408fa9bc43d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Wood_
+    second: {fileID: 2100000, guid: ef7c0020cb162a141be197f4dd882622, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Glass_
+    second: {fileID: 2100000, guid: ee9219e7d42b7f542aee6caa70a61993, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Gray_masonry_
+    second: {fileID: 2100000, guid: b49814762bfa9934eb08feca69c569c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Light_Metal_
+    second: {fileID: 2100000, guid: 21161a53adf98c641963ea797b534320, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Light_Plank_
+    second: {fileID: 2100000, guid: 5cf1dea3bf7784c4baa8a56b10f80530, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Roof_
+    second: {fileID: 2100000, guid: 03f6539171ffa9b4ab51d3a778c45e71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Walls_
+    second: {fileID: 2100000, guid: 1ff6f5aa7add2be498dafae5e23b7474, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Warm_concrete_
+    second: {fileID: 2100000, guid: e8a8171bf438b5441adcb90891d52f2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Warm_stone_
+    second: {fileID: 2100000, guid: e1cb8c7309d4c0447babf1c6359f9c55, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: _Wet_concrete_
+    second: {fileID: 2100000, guid: 9a0c55b474c072f4ca74cdf53f155383, type: 2}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Black_Base_color
+    second: {fileID: 2800000, guid: 9ce8e00e338241b42af449d85289528a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Brown_Stone_Masonry_BaseColor_1
+    second: {fileID: 2800000, guid: 8e62b3c71e2f2ad4e8d7ae33c56eae90, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Brown_Stone_Masonry_Height
+    second: {fileID: 2800000, guid: 6d76c30cfbb5ff94ab054f021cefd8ad, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Brown_Stone_Masonry_Normal_1
+    second: {fileID: 2800000, guid: ae9281320f5d9384683608eaf17d3e21, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Brown_Stone_Masonry_Roughness
+    second: {fileID: 2800000, guid: 5545775ed7664424288ebcc1ac8ea73f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Brown_Tiles_BaseColor_1
+    second: {fileID: 2800000, guid: 9ac90df57a42c5143942a2b811aa77c5, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Brown_Tiles_Height
+    second: {fileID: 2800000, guid: 946c1885f35678e4cb679c2472ed6c64, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Brown_Tiles_Normal_1
+    second: {fileID: 2800000, guid: 6610a34686172334f8404a4598369ece, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Metal_BaseColor
+    second: {fileID: 2800000, guid: 2dc07766f00b1054bbdf2096290ccc65, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Metal_Roughness
+    second: {fileID: 2800000, guid: e7d252d6e08531048a39f1a119d89478, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Plank_BaseColor_1
+    second: {fileID: 2800000, guid: 15d948d0ec317cb4ebcaf3b9a6f52909, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Plank_Height
+    second: {fileID: 2800000, guid: c96ad599aeb4c4948900c2672ed5e6c7, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Plank_Normal_1
+    second: {fileID: 2800000, guid: efd66a525f7d82f458198103b9851a3a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Plank_Roughness
+    second: {fileID: 2800000, guid: 651708b0147cb17448fe6e6b3aa82ba6, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Wood_BaseColor_1
+    second: {fileID: 2800000, guid: 55b1b635a66fd0c4da7f2516ffdfe18f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Wood_Height
+    second: {fileID: 2800000, guid: 14ab989b36f04364a8b009aa159776bd, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Wood_Normal_1
+    second: {fileID: 2800000, guid: 187619d787bc8e64da9c041d5d61d42c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Dark_Wood_Roughness
+    second: {fileID: 2800000, guid: 65fd4cb468bd46f49882c9b933c56b4d, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Glass_Base_color
+    second: {fileID: 2800000, guid: 97f76fb7a0a141b438867a120caf3957, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Glass_Normal
+    second: {fileID: 2800000, guid: 921f36241b0bd7c468ea51b573364463, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Glass_Opacity
+    second: {fileID: 2800000, guid: d7ddf32073d1bb1489f735d23bbcb407, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Glass_Roughness
+    second: {fileID: 2800000, guid: ee7afa3c02fadd244b89599c6148b955, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Gray_masonry_BaseColor_2
+    second: {fileID: 2800000, guid: 1d83aac585277334f8810347e4a949c0, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Gray_masonry_Height
+    second: {fileID: 2800000, guid: dbeac288dc5349a478b66122c05f111e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Gray_masonry_Normal_1
+    second: {fileID: 2800000, guid: 7cfa39495dc44ae47b99b9523fa23a1a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Metal_BaseColor
+    second: {fileID: 2800000, guid: 7b98ba311dd7f9f4489d9123c2a4ad3d, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Metal_Normal
+    second: {fileID: 2800000, guid: 223fa5e184f5c5c42a647d805db9c67f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Metal_Roughness
+    second: {fileID: 2800000, guid: e2f6a71117dab4841946b53f7fb52a68, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Plank_BaseColor_1
+    second: {fileID: 2800000, guid: 4ff956b09e5ae8c4783b2af84af2e6a2, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Plank_Height
+    second: {fileID: 2800000, guid: 14ca6a2fe0a6a5e4baf9b1236a0b71d8, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Plank_Normal_1
+    second: {fileID: 2800000, guid: aa77f2ad451527847b2e3dd3028b9cc1, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Light_Plank_Roughness
+    second: {fileID: 2800000, guid: 72522e581d022a844abb74fd661c2542, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Roof_DefaultMaterial_BaseColor
+    second: {fileID: 2800000, guid: cb1569104bd753e4baea9b67a41c414a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Roof_DefaultMaterial_Height
+    second: {fileID: 2800000, guid: fe981b935d10617479060c3674765b7c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Roof_DefaultMaterial_Normal
+    second: {fileID: 2800000, guid: c2ebf9057dc27aa4395311061c84b83c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Roof_DefaultMaterial_Roughness
+    second: {fileID: 2800000, guid: d390963198b996345a71e21ce2239f04, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Walls_DefaultMaterial_BaseColor
+    second: {fileID: 2800000, guid: bb21942c5500ddb4095f249610433c4a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Walls_DefaultMaterial_Height
+    second: {fileID: 2800000, guid: a060dea3f95f25943868430c2f1a36f0, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Walls_DefaultMaterial_Normal
+    second: {fileID: 2800000, guid: 2051f1a1bd5f1734ebded4c05f7ab51d, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _RTST_Walls_DefaultMaterial_Roughness
+    second: {fileID: 2800000, guid: 437cbd5cfe5489f4c9a998ed650a095f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_concrete_BaseColor_1
+    second: {fileID: 2800000, guid: 1e22f8fa39d51dd45954985e6b9c5357, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_concrete_Height
+    second: {fileID: 2800000, guid: bcd408fc6ed1a2540900b712035ce353, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_concrete_Normal_1
+    second: {fileID: 2800000, guid: 996ec6f9305fb924fa169d19e4948a0c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_concrete_Roughness
+    second: {fileID: 2800000, guid: 5664628e77bb1f743be23bec98537b0b, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_stone_BaseColor_1
+    second: {fileID: 2800000, guid: 05199053f9eb89d4fb5bf94fd7e77cf6, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_stone_Height
+    second: {fileID: 2800000, guid: 522956095ba3361498add288c7e023cc, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_stone_Normal_1
+    second: {fileID: 2800000, guid: 06b7de9c138ee18488ea118860780d19, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Warm_stone_Roughness
+    second: {fileID: 2800000, guid: 7d41ba801419ba540bde65984ab80c45, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Wet_concrete_BaseColor_1
+    second: {fileID: 2800000, guid: c4e2dbbf20316904bb3a408c5e7a4389, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Wet_concrete_Height
+    second: {fileID: 2800000, guid: 05d106d7e1df0d544a1717c2e4fbf2f2, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Wet_concrete_Normal_1
+    second: {fileID: 2800000, guid: 2fb4ca281f0ebd447b5976c240b3e74e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: _Wet_concrete_Roughness
+    second: {fileID: 2800000, guid: d5d1d43b9efd4e242a7b895b798c3aa0, type: 3}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 1
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
