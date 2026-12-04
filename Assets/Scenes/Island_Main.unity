@@ -710,9 +710,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   walkSpeed: 3.5
   runSpeed: 7
-  rotationSpeed: 12
   gravity: -20
   jumpHeight: 1.5
+  mouseSensitivity: 200
+  minPitch: -35
+  maxPitch: 65
+  lockCursor: 1
   cameraTransform: {fileID: 330585546}
   characterAnimator: {fileID: 2138622386}
 --- !u!1001 &1050852588
@@ -1382,7 +1385,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c6c285922108b474ebb2bab0c3780af8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.67
+      value: 9.33
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c6c285922108b474ebb2bab0c3780af8, type: 3}
       propertyPath: m_LocalPosition.z
