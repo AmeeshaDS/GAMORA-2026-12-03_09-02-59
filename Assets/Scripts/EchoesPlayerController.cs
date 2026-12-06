@@ -20,8 +20,16 @@ public class EchoesPlayerController : MonoBehaviour
 
     [Header("Look")]
     public Transform playerCamera;
-    public float lookSensitivity = 0.15f;
+    public float lookSensitivity = 0.05f;
     public float lookClampAngle = 80f;
+
+    [Header("Blood / Health System")]
+    public float maxBlood = 100f;
+    public float currentBlood = 100f;
+    public float waterLevelY = 1.5f;
+    public float waterDamagePerSec = 14f;
+    public float fallDamageThreshold = 10f;
+    public float fallDamageMultiplier = 2.2f;
 
     [Header("Zone Progression & Audio")]
     public float interactRange = 8f;
@@ -42,6 +50,10 @@ public class EchoesPlayerController : MonoBehaviour
     private CharacterController charCtrl;
     private float fallSpeed;
     private float camPitch;
+    private float peakY;
+    private bool wasGrounded;
+    private Vector3 respawnPos;
+    private bool isDead;
 
     private float zoneBoostMult = 1f;
     private float zoneBoostLeft = 0f;
@@ -57,9 +69,12 @@ public class EchoesPlayerController : MonoBehaviour
     private string hoveredPrompt = "";
     private string alertLine = "";
     private float alertLeft;
+    private float displayedBloodRatio = 1f;
 
     private Canvas overlayCanvas;
     private Text[] missionLabels = new Text[4];
+    private Image bloodFillImage;
+    private Text bloodValueText;
     private GameObject radarContainer;
     private RectTransform radarPlotArea;
     private RectTransform selfMarker;
@@ -70,6 +85,11 @@ public class EchoesPlayerController : MonoBehaviour
     private Text alertLabel;
     private GameObject endingPanel;
 
+    private readonly Color glassDark = new Color(0.02f, 0.04f, 0.07f, 0.72f);
+    private readonly Color signalTeal = new Color(0.18f, 0.82f, 0.88f, 0.95f);
+    private readonly Color signalAmber = new Color(0.98f, 0.74f, 0.24f, 1f);
+    private readonly Color vitalCrimson = new Color(0.88f, 0.16f, 0.24f, 1f);
+
     private void Awake()
     {
         charCtrl = GetComponent<CharacterController>();
@@ -78,6 +98,11 @@ public class EchoesPlayerController : MonoBehaviour
         if (playerCamera == null && Camera.main != null) playerCamera = Camera.main.transform;
         if (characterAnimator == null) characterAnimator = GetComponentInChildren<Animator>();
         if (sfxSource == null) sfxSource = GetComponent<AudioSource>();
+
+        currentBlood = Mathf.Clamp(currentBlood, 0f, maxBlood);
+        displayedBloodRatio = maxBlood > 0f ? Mathf.Clamp01(currentBlood / maxBlood) : 1f;
+        respawnPos = transform.position;
+        peakY = transform.position.y;
 
         LocateZoneTransforms();
         SetupHud();
@@ -116,58 +141,132 @@ public class EchoesPlayerController : MonoBehaviour
         cs.referenceResolution = new Vector2(1920f, 1080f);
         cGo.AddComponent<GraphicRaycaster>();
 
-        GameObject tasksBox = MakeBox(cGo.transform, "TasksBox", new Color(0f, 0f, 0f, 0.8f));
-        RectTransform tRt = tasksBox.GetComponent<RectTransform>();
-        tRt.anchorMin = new Vector2(0f, 1f);
-        tRt.anchorMax = new Vector2(0f, 1f);
-        tRt.pivot = new Vector2(0f, 1f);
-        tRt.anchoredPosition = new Vector2(24f, -24f);
-        tRt.sizeDelta = new Vector2(530f, 185f);
+        // 1. Top-Left Sleek Mission & Vital HUD
+        GameObject hudLeft = MakeBox(cGo.transform, "HudLeftCard", glassDark);
+        RectTransform hlRt = hudLeft.GetComponent<RectTransform>();
+        hlRt.anchorMin = new Vector2(0f, 1f);
+        hlRt.anchorMax = new Vector2(0f, 1f);
+        hlRt.pivot = new Vector2(0f, 1f);
+        hlRt.anchoredPosition = new Vector2(32f, -32f);
+        hlRt.sizeDelta = new Vector2(490f, 226f);
 
-        Text header = MakeText(tasksBox.transform, "Header", "TASKS (ECHOES OF FREQUENCY 09.4)", uiFont, 18, FontStyle.Bold, new Color(1f, 0.85f, 0.25f), TextAnchor.MiddleLeft);
+        GameObject leftAccent = MakeBox(hudLeft.transform, "LeftAccentBar", signalTeal);
+        RectTransform laRt = leftAccent.GetComponent<RectTransform>();
+        laRt.anchorMin = new Vector2(0f, 0f);
+        laRt.anchorMax = new Vector2(0f, 1f);
+        laRt.pivot = new Vector2(0f, 0.5f);
+        laRt.anchoredPosition = Vector2.zero;
+        laRt.sizeDelta = new Vector2(4f, 0f);
+
+        Text subTag = MakeText(hudLeft.transform, "SubTag", "ECHOES OF FREQUENCY 09.4", uiFont, 12, FontStyle.Bold, signalTeal, TextAnchor.MiddleLeft);
+        RectTransform stRt = subTag.GetComponent<RectTransform>();
+        stRt.anchorMin = new Vector2(0f, 1f);
+        stRt.anchorMax = new Vector2(1f, 1f);
+        stRt.pivot = new Vector2(0f, 1f);
+        stRt.anchoredPosition = new Vector2(18f, -10f);
+        stRt.sizeDelta = new Vector2(-30f, 18f);
+
+        Text header = MakeText(hudLeft.transform, "Header", "OBJECTIVES", uiFont, 18, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
         RectTransform hRt = header.GetComponent<RectTransform>();
         hRt.anchorMin = new Vector2(0f, 1f);
         hRt.anchorMax = new Vector2(1f, 1f);
         hRt.pivot = new Vector2(0f, 1f);
-        hRt.anchoredPosition = new Vector2(14f, -10f);
-        hRt.sizeDelta = new Vector2(-28f, 28f);
+        hRt.anchoredPosition = new Vector2(18f, -28f);
+        hRt.sizeDelta = new Vector2(-30f, 24f);
 
         for (int i = 0; i < 4; i++)
         {
-            missionLabels[i] = MakeText(tasksBox.transform, "Task_" + i, "", uiFont, 16, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            missionLabels[i] = MakeText(hudLeft.transform, "Task_" + i, "", uiFont, 15, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft);
             RectTransform lRt = missionLabels[i].GetComponent<RectTransform>();
             lRt.anchorMin = new Vector2(0f, 1f);
             lRt.anchorMax = new Vector2(1f, 1f);
             lRt.pivot = new Vector2(0f, 1f);
-            lRt.anchoredPosition = new Vector2(14f, -42f - i * 33f);
-            lRt.sizeDelta = new Vector2(-28f, 28f);
+            lRt.anchoredPosition = new Vector2(20f, -58f - i * 26f);
+            lRt.sizeDelta = new Vector2(-34f, 22f);
         }
 
-        radarContainer = MakeBox(cGo.transform, "RadarBox", new Color(0.05f, 0.14f, 0.19f, 0.88f));
+        // Sleek Vital Blood Gauge
+        GameObject bloodHeaderRow = new GameObject("BloodRow");
+        bloodHeaderRow.transform.SetParent(hudLeft.transform, false);
+        RectTransform bhrRt = bloodHeaderRow.AddComponent<RectTransform>();
+        bhrRt.anchorMin = new Vector2(0f, 1f);
+        bhrRt.anchorMax = new Vector2(1f, 1f);
+        bhrRt.pivot = new Vector2(0f, 1f);
+        bhrRt.anchoredPosition = new Vector2(18f, -168f);
+        bhrRt.sizeDelta = new Vector2(-34f, 20f);
+
+        Text bTitle = MakeText(bloodHeaderRow.transform, "BloodTitle", "BLOOD LEVEL", uiFont, 12, FontStyle.Bold, new Color(1f, 0.45f, 0.5f), TextAnchor.MiddleLeft);
+        FillRect(bTitle.GetComponent<RectTransform>());
+
+        bloodValueText = MakeText(bloodHeaderRow.transform, "BloodPct", "100 / 100", uiFont, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleRight);
+        FillRect(bloodValueText.GetComponent<RectTransform>());
+
+        GameObject bloodTrack = MakeBox(hudLeft.transform, "BloodTrack", new Color(1f, 1f, 1f, 0.12f));
+        RectTransform btRt = bloodTrack.GetComponent<RectTransform>();
+        btRt.anchorMin = new Vector2(0f, 1f);
+        btRt.anchorMax = new Vector2(1f, 1f);
+        btRt.pivot = new Vector2(0f, 1f);
+        btRt.anchoredPosition = new Vector2(18f, -191f);
+        btRt.sizeDelta = new Vector2(-34f, 12f);
+
+        GameObject bloodFillGo = new GameObject("BloodFill");
+        bloodFillGo.transform.SetParent(bloodTrack.transform, false);
+        bloodFillImage = bloodFillGo.AddComponent<Image>();
+        bloodFillImage.color = vitalCrimson;
+        bloodFillImage.type = Image.Type.Filled;
+        bloodFillImage.fillMethod = Image.FillMethod.Horizontal;
+        bloodFillImage.fillAmount = 1f;
+        FillRect(bloodFillImage.GetComponent<RectTransform>());
+
+        // 2. Top-Right Minimalist Radar
+        radarContainer = MakeBox(cGo.transform, "RadarCard", glassDark);
         RectTransform rRt = radarContainer.GetComponent<RectTransform>();
         rRt.anchorMin = new Vector2(1f, 1f);
         rRt.anchorMax = new Vector2(1f, 1f);
         rRt.pivot = new Vector2(1f, 1f);
-        rRt.anchoredPosition = new Vector2(-24f, -24f);
-        rRt.sizeDelta = new Vector2(220f, 220f);
+        rRt.anchoredPosition = new Vector2(-32f, -32f);
+        rRt.sizeDelta = new Vector2(216f, 216f);
 
-        Text rTitle = MakeText(radarContainer.transform, "RadarTitle", "LIVE MAP [M]", uiFont, 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+        GameObject rightAccent = MakeBox(radarContainer.transform, "RightAccentBar", signalTeal);
+        RectTransform raRt = rightAccent.GetComponent<RectTransform>();
+        raRt.anchorMin = new Vector2(1f, 0f);
+        raRt.anchorMax = new Vector2(1f, 1f);
+        raRt.pivot = new Vector2(1f, 0.5f);
+        raRt.anchoredPosition = Vector2.zero;
+        raRt.sizeDelta = new Vector2(4f, 0f);
+
+        Text rTitle = MakeText(radarContainer.transform, "RadarTitle", "RADAR  [M]", uiFont, 13, FontStyle.Bold, signalTeal, TextAnchor.MiddleLeft);
         RectTransform rtRt = rTitle.GetComponent<RectTransform>();
         rtRt.anchorMin = new Vector2(0f, 1f);
         rtRt.anchorMax = new Vector2(1f, 1f);
         rtRt.pivot = new Vector2(0f, 1f);
-        rtRt.anchoredPosition = new Vector2(10f, -6f);
-        rtRt.sizeDelta = new Vector2(-20f, 22f);
+        rtRt.anchoredPosition = new Vector2(14f, -10f);
+        rtRt.sizeDelta = new Vector2(-28f, 20f);
 
         GameObject plotGo = new GameObject("PlotArea");
         plotGo.transform.SetParent(radarContainer.transform, false);
-        radarPlotArea = plotGo.AddComponent<RectTransform>();
+        Image plotBg = plotGo.AddComponent<Image>();
+        plotBg.color = new Color(0.01f, 0.03f, 0.05f, 0.65f);
+        radarPlotArea = plotGo.GetComponent<RectTransform>();
         radarPlotArea.anchorMin = Vector2.zero;
         radarPlotArea.anchorMax = Vector2.one;
-        radarPlotArea.offsetMin = new Vector2(12f, 12f);
-        radarPlotArea.offsetMax = new Vector2(-12f, -30f);
+        radarPlotArea.offsetMin = new Vector2(14f, 14f);
+        radarPlotArea.offsetMax = new Vector2(-14f, -34f);
 
-        Color[] dotColors = { Color.yellow, Color.cyan, new Color(1f, 0.55f, 0.2f), new Color(1f, 0.25f, 0.35f) };
+        // Subtle crosshair lines inside radar
+        GameObject hLine = MakeBox(radarPlotArea, "CrossH", new Color(signalTeal.r, signalTeal.g, signalTeal.b, 0.14f));
+        RectTransform hlLineRt = hLine.GetComponent<RectTransform>();
+        hlLineRt.anchorMin = new Vector2(0f, 0.5f);
+        hlLineRt.anchorMax = new Vector2(1f, 0.5f);
+        hlLineRt.sizeDelta = new Vector2(0f, 1f);
+
+        GameObject vLine = MakeBox(radarPlotArea, "CrossV", new Color(signalTeal.r, signalTeal.g, signalTeal.b, 0.14f));
+        RectTransform vlLineRt = vLine.GetComponent<RectTransform>();
+        vlLineRt.anchorMin = new Vector2(0.5f, 0f);
+        vlLineRt.anchorMax = new Vector2(0.5f, 1f);
+        vlLineRt.sizeDelta = new Vector2(1f, 0f);
+
+        Color[] dotColors = { signalAmber, new Color(0.25f, 0.9f, 1f), new Color(1f, 0.55f, 0.2f), new Color(1f, 0.28f, 0.4f) };
         string[] dotNames = { "Z1", "Z2", "Z3", "Z4" };
         for (int i = 0; i < 4; i++)
         {
@@ -177,41 +276,71 @@ public class EchoesPlayerController : MonoBehaviour
             zoneMarkers[i] = zGo.GetComponent<RectTransform>();
             zoneMarkers[i].sizeDelta = new Vector2(10f, 10f);
 
-            Text zt = MakeText(zGo.transform, "Tag", dotNames[i], uiFont, 12, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-            zt.GetComponent<RectTransform>().anchoredPosition = new Vector2(18f, 0f);
-            zt.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 18f);
+            Text zt = MakeText(zGo.transform, "Tag", dotNames[i], uiFont, 11, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            zt.GetComponent<RectTransform>().anchoredPosition = new Vector2(15f, 0f);
+            zt.GetComponent<RectTransform>().sizeDelta = new Vector2(28f, 16f);
         }
 
         GameObject pGo = new GameObject("PlayerDot");
         pGo.transform.SetParent(radarPlotArea, false);
-        pGo.AddComponent<Image>().color = new Color(0.2f, 1f, 0.4f, 1f);
+        pGo.AddComponent<Image>().color = new Color(0.22f, 1f, 0.5f, 1f);
         selfMarker = pGo.GetComponent<RectTransform>();
         selfMarker.sizeDelta = new Vector2(12f, 12f);
 
-        actionPromptPanel = MakeBox(cGo.transform, "PromptBox", new Color(0f, 0f, 0f, 0.82f));
+        // 3. Center-Bottom Floating Action Prompt
+        actionPromptPanel = MakeBox(cGo.transform, "PromptBar", glassDark);
         RectTransform apRt = actionPromptPanel.GetComponent<RectTransform>();
-        apRt.anchorMin = new Vector2(0.5f, 0.32f);
-        apRt.anchorMax = new Vector2(0.5f, 0.32f);
-        apRt.sizeDelta = new Vector2(620f, 52f);
-        actionPromptLabel = MakeText(actionPromptPanel.transform, "PromptText", "", uiFont, 20, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+        apRt.anchorMin = new Vector2(0.5f, 0.22f);
+        apRt.anchorMax = new Vector2(0.5f, 0.22f);
+        apRt.sizeDelta = new Vector2(560f, 44f);
+
+        GameObject promptAccent = MakeBox(actionPromptPanel.transform, "PromptAccent", signalAmber);
+        RectTransform paRt = promptAccent.GetComponent<RectTransform>();
+        paRt.anchorMin = new Vector2(0f, 0f);
+        paRt.anchorMax = new Vector2(0f, 1f);
+        paRt.pivot = new Vector2(0f, 0.5f);
+        paRt.anchoredPosition = Vector2.zero;
+        paRt.sizeDelta = new Vector2(4f, 0f);
+
+        actionPromptLabel = MakeText(actionPromptPanel.transform, "PromptText", "", uiFont, 17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
         FillRect(actionPromptLabel.GetComponent<RectTransform>());
         actionPromptPanel.SetActive(false);
 
-        alertPanel = MakeBox(cGo.transform, "AlertBox", new Color(0.05f, 0.08f, 0.14f, 0.88f));
+        // 4. Top-Center Cinematic Alert Strip
+        alertPanel = MakeBox(cGo.transform, "AlertStrip", glassDark);
         RectTransform alRt = alertPanel.GetComponent<RectTransform>();
-        alRt.anchorMin = new Vector2(0.5f, 0.84f);
-        alRt.anchorMax = new Vector2(0.5f, 0.84f);
-        alRt.sizeDelta = new Vector2(960f, 62f);
-        alertLabel = MakeText(alertPanel.transform, "AlertText", "", uiFont, 20, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleCenter);
+        alRt.anchorMin = new Vector2(0.5f, 0.90f);
+        alRt.anchorMax = new Vector2(0.5f, 0.90f);
+        alRt.sizeDelta = new Vector2(860f, 46f);
+
+        GameObject alertLineBar = MakeBox(alertPanel.transform, "AlertBottomLine", signalAmber);
+        RectTransform albRt = alertLineBar.GetComponent<RectTransform>();
+        albRt.anchorMin = new Vector2(0f, 0f);
+        albRt.anchorMax = new Vector2(1f, 0f);
+        albRt.pivot = new Vector2(0.5f, 0f);
+        albRt.anchoredPosition = Vector2.zero;
+        albRt.sizeDelta = new Vector2(0f, 2.5f);
+
+        alertLabel = MakeText(alertPanel.transform, "AlertText", "", uiFont, 17, FontStyle.Bold, signalAmber, TextAnchor.MiddleCenter);
         FillRect(alertLabel.GetComponent<RectTransform>());
         alertPanel.SetActive(false);
 
-        endingPanel = MakeBox(cGo.transform, "EndingBox", new Color(0.12f, 0.04f, 0.08f, 0.92f));
+        // 5. Ending Choice Overlay
+        endingPanel = MakeBox(cGo.transform, "EndingStrip", new Color(0.06f, 0.02f, 0.04f, 0.92f));
         RectTransform ebRt = endingPanel.GetComponent<RectTransform>();
         ebRt.anchorMin = new Vector2(0.5f, 0.52f);
         ebRt.anchorMax = new Vector2(0.5f, 0.52f);
-        ebRt.sizeDelta = new Vector2(920f, 68f);
-        Text enText = MakeText(endingPanel.transform, "EndingText", "Press [1] Ending A (Answer 09.4)    |    Press [2] Ending B (Cut Signal)", uiFont, 21, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+        ebRt.sizeDelta = new Vector2(900f, 58f);
+
+        GameObject endTop = MakeBox(endingPanel.transform, "EndTopLine", vitalCrimson);
+        RectTransform etRt = endTop.GetComponent<RectTransform>();
+        etRt.anchorMin = new Vector2(0f, 1f);
+        etRt.anchorMax = new Vector2(1f, 1f);
+        etRt.pivot = new Vector2(0.5f, 1f);
+        etRt.anchoredPosition = Vector2.zero;
+        etRt.sizeDelta = new Vector2(0f, 3f);
+
+        Text enText = MakeText(endingPanel.transform, "EndingText", "[1] ANSWER FREQ 09.4 (ENDING A)     •     [2] CUT SIGNAL (ENDING B)", uiFont, 18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
         FillRect(enText.GetComponent<RectTransform>());
         endingPanel.SetActive(false);
     }
@@ -237,6 +366,10 @@ public class EchoesPlayerController : MonoBehaviour
         t.alignment = al;
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
+
+        Shadow sh = go.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        sh.effectDistance = new Vector2(1f, -1f);
         return t;
     }
 
@@ -252,7 +385,7 @@ public class EchoesPlayerController : MonoBehaviour
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        PostAlert("Zone 1: Go near Zone 1 (Crate) and press [E].", 6f);
+        PostAlert("SIGNAL 09.4 DETECTED  •  Locate the Crate & press [E]", 6f);
         UpdateHudDisplay();
     }
 
@@ -267,10 +400,45 @@ public class EchoesPlayerController : MonoBehaviour
         if (sfxSource != null && clip != null) sfxSource.PlayOneShot(clip);
     }
 
-    private void PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool pick1, out bool pick2, out Vector2 look)
+    public void ChangeBlood(float delta, string reason = "")
+    {
+        if (maxBlood <= 0f) maxBlood = 100f;
+        currentBlood = Mathf.Clamp(currentBlood + delta, 0f, maxBlood);
+
+        if (currentBlood <= 0f && !isDead)
+        {
+            isDead = true;
+            inActiveZoneRange = false;
+            hoveredPrompt = "";
+            PostAlert("VITAL BLOOD DEPLETED  •  Press [R] to Respawn", 12f);
+        }
+        else if (!string.IsNullOrEmpty(reason) && !isDead)
+        {
+            PostAlert(reason + "  [" + Mathf.CeilToInt(currentBlood) + "/" + Mathf.CeilToInt(maxBlood) + "]", 3.5f);
+        }
+    }
+
+    private void RespawnPlayer()
+    {
+        isDead = false;
+        currentBlood = maxBlood;
+        displayedBloodRatio = 1f;
+        fallSpeed = 0f;
+        peakY = respawnPos.y;
+
+        if (charCtrl != null) charCtrl.enabled = false;
+        transform.position = respawnPos;
+        if (charCtrl != null) charCtrl.enabled = true;
+
+        PostAlert("RESPAWNED  •  Vital Blood Restored (100/100)", 4f);
+    }
+
+    private void PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look)
     {
         h = 0f; v = 0f;
-        sprint = false; jump = false; actE = false; toggleM = false; pick1 = false; pick2 = false;
+        sprint = false; jump = false; actE = false; toggleM = false;
+        healKey = false; hurtKey = false; respawnKey = false;
+        pick1 = false; pick2 = false;
         look = Vector2.zero;
 
 #if ENABLE_INPUT_SYSTEM
@@ -287,6 +455,9 @@ public class EchoesPlayerController : MonoBehaviour
             jump = kb.spaceKey.wasPressedThisFrame;
             actE = kb.eKey.wasPressedThisFrame;
             toggleM = kb.mKey.wasPressedThisFrame;
+            healKey = kb.hKey.wasPressedThisFrame;
+            hurtKey = kb.kKey.wasPressedThisFrame;
+            respawnKey = kb.rKey.wasPressedThisFrame;
             pick1 = kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame;
             pick2 = kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame;
         }
@@ -308,6 +479,9 @@ public class EchoesPlayerController : MonoBehaviour
         jump = jump || Input.GetKeyDown(KeyCode.Space);
         actE = actE || Input.GetKeyDown(KeyCode.E);
         toggleM = toggleM || Input.GetKeyDown(KeyCode.M);
+        healKey = healKey || Input.GetKeyDown(KeyCode.H);
+        hurtKey = hurtKey || Input.GetKeyDown(KeyCode.K);
+        respawnKey = respawnKey || Input.GetKeyDown(KeyCode.R);
         pick1 = pick1 || Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
         pick2 = pick2 || Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
         if (look == Vector2.zero)
@@ -329,23 +503,33 @@ public class EchoesPlayerController : MonoBehaviour
             if (alertLeft <= 0f) { alertLeft = 0f; alertLine = ""; }
         }
 
-        PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool pick1, out bool pick2, out Vector2 look);
+        PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look);
 
         if (toggleM) miniMapVisible = !miniMapVisible;
+
+        if (isDead)
+        {
+            if (respawnKey) RespawnPlayer();
+            UpdateHudDisplay();
+            return;
+        }
+
+        if (healKey) ChangeBlood(25f, "BLOOD RESTORED +25");
+        if (hurtKey) ChangeBlood(-25f, "BLOOD LOST -25");
 
         if (awaitingEnding)
         {
             if (pick1)
             {
                 awaitingEnding = false; done4 = true; currentStage = 4;
-                PostAlert("ENDING A: Answered Frequency 09.4 — You became the anchor node.", 12f);
+                PostAlert("ENDING A  •  Frequency 09.4 Answered — Anchor Node Active", 12f);
                 UpdateHudDisplay();
                 return;
             }
             if (pick2)
             {
                 awaitingEnding = false; done4 = true; currentStage = 4;
-                PostAlert("ENDING B: Cut Signal 09.4 — Beacon triggered for escape.", 12f);
+                PostAlert("ENDING B  •  Signal 09.4 Cut — Escape Beacon Ready", 12f);
                 UpdateHudDisplay();
                 return;
             }
@@ -359,7 +543,8 @@ public class EchoesPlayerController : MonoBehaviour
             playerCamera.localRotation = Quaternion.Euler(camPitch, 0f, 0f);
         }
 
-        if (charCtrl.enabled && charCtrl.isGrounded && fallSpeed < 0f) fallSpeed = -2f;
+        bool groundedNow = charCtrl.enabled && charCtrl.isGrounded;
+        if (groundedNow && fallSpeed < 0f) fallSpeed = -2f;
 
         Vector3 dir = transform.right * h + transform.forward * v;
         if (dir.sqrMagnitude > 1f) dir.Normalize();
@@ -368,7 +553,7 @@ public class EchoesPlayerController : MonoBehaviour
         bool running = moving && sprint;
         float spd = walkSpeed * (running ? sprintBoost : 1f) * zoneBoostMult;
 
-        if (jump && (!charCtrl.enabled || charCtrl.isGrounded))
+        if (jump && (!charCtrl.enabled || groundedNow))
             fallSpeed = Mathf.Sqrt(jumpPower * -2f * gravityForce);
 
         fallSpeed += gravityForce * Time.deltaTime;
@@ -378,6 +563,32 @@ public class EchoesPlayerController : MonoBehaviour
             charCtrl.Move(frameDelta);
         else
             transform.position += frameDelta;
+
+        bool groundedAfterMove = charCtrl.enabled && charCtrl.isGrounded;
+        if (!groundedAfterMove)
+        {
+            if (transform.position.y > peakY) peakY = transform.position.y;
+        }
+        else if (!wasGrounded && peakY > transform.position.y)
+        {
+            float fallDist = peakY - transform.position.y;
+            if (fallDist > fallDamageThreshold)
+            {
+                float dmg = (fallDist - fallDamageThreshold) * fallDamageMultiplier;
+                ChangeBlood(-dmg, "HARD FALL  •  Blood -" + Mathf.RoundToInt(dmg));
+            }
+            peakY = transform.position.y;
+        }
+        else
+        {
+            peakY = transform.position.y;
+        }
+        wasGrounded = groundedAfterMove;
+
+        if (transform.position.y < waterLevelY && waterDamagePerSec > 0f)
+        {
+            ChangeBlood(-waterDamagePerSec * Time.deltaTime);
+        }
 
         if (characterAnimator != null && !string.IsNullOrEmpty(animSpeedParam))
         {
@@ -409,7 +620,7 @@ public class EchoesPlayerController : MonoBehaviour
     {
         inActiveZoneRange = false;
         hoveredPrompt = "";
-        if (awaitingEnding || currentStage >= 4) return;
+        if (awaitingEnding || currentStage >= 4 || isDead) return;
 
         Transform activeAnchor = GetAnchorForStage(currentStage);
         if (activeAnchor == null) return;
@@ -420,11 +631,11 @@ public class EchoesPlayerController : MonoBehaviour
         if (dist <= interactRange)
         {
             inActiveZoneRange = true;
-            hoveredPrompt = "Press [E] to Complete Zone " + stageNumber + " (" + activeAnchor.name + ")";
+            hoveredPrompt = "[E]   COMPLETE ZONE 0" + stageNumber + "  •  " + activeAnchor.name.ToUpper();
         }
         else if (dist <= interactRange * 2.5f)
         {
-            hoveredPrompt = "Approaching Zone " + stageNumber + " (" + activeAnchor.name + ")...";
+            hoveredPrompt = "APPROACHING ZONE 0" + stageNumber + "  •  " + activeAnchor.name;
         }
     }
 
@@ -437,7 +648,7 @@ public class EchoesPlayerController : MonoBehaviour
             currentStage = 1;
             inActiveZoneRange = false;
             hoveredPrompt = "";
-            PostAlert("Zone 1 Complete! Log #1 found -> Now head to Zone 2!", 6f);
+            ChangeBlood(20f, "ZONE 01 COMPLETE  •  Log #1 & Blood +20");
         }
         else if (stage == 2 && done1 && !done2)
         {
@@ -447,7 +658,7 @@ public class EchoesPlayerController : MonoBehaviour
             currentStage = 2;
             inActiveZoneRange = false;
             hoveredPrompt = "";
-            PostAlert("Zone 2 Complete! Speed Boost active -> Now head to Zone 3!", 6f);
+            ChangeBlood(20f, "ZONE 02 COMPLETE  •  Speed Boost & Blood +20");
         }
         else if (stage == 3 && done2 && !done3)
         {
@@ -455,7 +666,7 @@ public class EchoesPlayerController : MonoBehaviour
             currentStage = 3;
             inActiveZoneRange = false;
             hoveredPrompt = "";
-            PostAlert("Zone 3 Complete! Freq 09.4 clue found -> Now head to Zone 4!", 6f);
+            ChangeBlood(20f, "ZONE 03 COMPLETE  •  Freq 09.4 Clue & Blood +20");
         }
         else if (stage == 4 && done3 && !done4 && !awaitingEnding)
         {
@@ -463,7 +674,7 @@ public class EchoesPlayerController : MonoBehaviour
             awaitingEnding = true;
             inActiveZoneRange = false;
             hoveredPrompt = "";
-            PostAlert("Zone 4 Reached! FREQUENCY 09.4 — Press [1] Ending A or [2] Ending B", 12f);
+            PostAlert("ZONE 04 REACHED  •  FREQUENCY 09.4 LOCKED IN", 12f);
         }
     }
 
@@ -481,10 +692,10 @@ public class EchoesPlayerController : MonoBehaviour
 
         string[] texts =
         {
-            (done1 ? "[✓]" : (currentStage == 0 ? "[•]" : "[🔒]")) + " 1. Zone 1 (Crate) -> Log #1",
-            (done2 ? "[✓]" : (currentStage == 1 ? "[•]" : "[🔒]")) + " 2. Zone 2 (Bridge) -> Speed Boost",
-            (done3 ? "[✓]" : (currentStage == 2 ? "[•]" : "[🔒]")) + " 3. Zone 3 (Cable) -> Freq 09.4 Clue",
-            (done4 ? "[✓]" : (currentStage == 3 ? "[•]" : "[🔒]")) + " 4. Zone 4 (Radio) -> Ending A / B"
+            (done1 ? "✓ " : (currentStage == 0 ? "▸ " : "· ")) + "01. Crate  →  Log #1",
+            (done2 ? "✓ " : (currentStage == 1 ? "▸ " : "· ")) + "02. Bridge  →  Speed Boost",
+            (done3 ? "✓ " : (currentStage == 2 ? "▸ " : "· ")) + "03. Cable / House  →  09.4 Clue",
+            (done4 ? "✓ " : (currentStage == 3 ? "▸ " : "· ")) + "04. Radio / Amp  →  Ending A / B"
         };
         bool[] flags = { done1, done2, done3, done4 };
 
@@ -492,7 +703,29 @@ public class EchoesPlayerController : MonoBehaviour
         {
             if (missionLabels[i] == null) continue;
             missionLabels[i].text = texts[i];
-            missionLabels[i].color = flags[i] ? new Color(0.4f, 1f, 0.55f) : (currentStage == i ? Color.white : new Color(0.6f, 0.6f, 0.6f));
+            missionLabels[i].fontStyle = (currentStage == i || flags[i]) ? FontStyle.Bold : FontStyle.Normal;
+            missionLabels[i].color = flags[i]
+                ? new Color(0.28f, 0.98f, 0.56f)
+                : (currentStage == i ? Color.white : new Color(0.55f, 0.62f, 0.7f));
+        }
+
+        if (bloodFillImage != null)
+        {
+            float targetRatio = maxBlood > 0f ? Mathf.Clamp01(currentBlood / maxBlood) : 0f;
+            displayedBloodRatio = Mathf.Lerp(displayedBloodRatio, targetRatio, Time.deltaTime * 10f);
+            bloodFillImage.fillAmount = displayedBloodRatio;
+
+            float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * 9f);
+            bloodFillImage.color = targetRatio > 0.35f
+                ? vitalCrimson
+                : new Color(1f * pulse, 0.2f * pulse, 0.08f, 1f);
+        }
+
+        if (bloodValueText != null)
+        {
+            float ratio = maxBlood > 0f ? Mathf.Clamp01(currentBlood / maxBlood) : 0f;
+            string tag = ratio <= 0.35f ? "LOW  •  " : "";
+            bloodValueText.text = tag + Mathf.CeilToInt(currentBlood) + " / " + Mathf.CeilToInt(maxBlood);
         }
 
         if (radarContainer != null)
