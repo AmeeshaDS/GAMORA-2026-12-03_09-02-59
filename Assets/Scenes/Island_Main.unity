@@ -583,13 +583,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.24357784, y: -0.016926643, z: 0.0042516775, w: 0.9697243}
+  m_LocalRotation: {x: 0.13052616, y: 0, z: 0, w: 0.9914449}
   m_LocalPosition: {x: 0, y: 4.43, z: -3.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1023747494}
-  m_LocalEulerAnglesHint: {x: 28.2, y: -2, z: 0}
+  m_LocalEulerAnglesHint: {x: 15, y: 0, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1066,7 +1066,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1023747494}
   - component: {fileID: 1023747496}
-  - component: {fileID: 1023747498}
+  - component: {fileID: 1023747497}
   m_Layer: 0
   m_Name: Player_Rig
   m_TagString: Untagged
@@ -1116,7 +1116,7 @@ CharacterController:
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0.9, z: 0}
---- !u!114 &1023747498
+--- !u!114 &1023747497
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1125,33 +1125,32 @@ MonoBehaviour:
   m_GameObject: {fileID: 1023747493}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ddaf0d7d0dddc24baeae4d7bc1d7c4b, type: 3}
+  m_Script: {fileID: 11500000, guid: 8ad10b80b8d2c754f962034467c654d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 7
-  sprintMultiplier: 1.5
-  gravity: -20
-  jumpHeight: 1.5
-  animator: {fileID: 0}
-  speedParameterName: Speed
-  walkAnimSpeed: 3.5
-  runAnimSpeed: 6
-  cameraTransform: {fileID: 330585546}
-  mouseSensitivity: 200
-  maxLookAngle: 80
-  interactRange: 400
-  interactTag: Interactable
-  voiceAudioSource: {fileID: 0}
-  log1VoiceClip: {fileID: 0}
-  radioSignalClip: {fileID: 0}
-  showMiniMap: 1
-  autoCenterOnPlayer: 1
-  mapCenterXZ: {x: 500, y: 500}
-  mapRadius: 250
-  zone1BeachPoint: {fileID: 0}
-  zone2BridgePoint: {fileID: 0}
-  zone3SettlementPoint: {fileID: 0}
-  zone4RadioPoint: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::EchoesPlayerController
+  walkSpeed: 7
+  sprintBoost: 1.5
+  gravityForce: -20
+  jumpPower: 1.4
+  characterAnimator: {fileID: 0}
+  animSpeedParam: Speed
+  animWalkValue: 3.5
+  animRunValue: 6
+  playerCamera: {fileID: 0}
+  lookSensitivity: 0.15
+  lookClampAngle: 80
+  interactRange: 8
+  sfxSource: {fileID: 0}
+  log1Clip: {fileID: 0}
+  radioClip: {fileID: 0}
+  miniMapVisible: 1
+  centerOnPlayer: 1
+  worldMapOriginXZ: {x: 500, y: 500}
+  worldMapScaleRadius: 250
+  zone1Anchor: {fileID: 0}
+  zone2Anchor: {fileID: 0}
+  zone3Anchor: {fileID: 0}
+  zone4Anchor: {fileID: 0}
 --- !u!1001 &1050852588
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2692,7 +2691,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.9
+      value: 15.2
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2700,31 +2699,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.9088392
+      value: 0.8158426
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.010598116
+      value: -0.015058671
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.41642463
+      value: 0.5723043
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.022124398
+      value: -0.08149762
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 2.16
+      value: 3.94
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 49.2
+      value: 69.8
       objectReference: {fileID: 0}
     - target: {fileID: 6111858672912927404, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: -1.8
+      value: -8.66
       objectReference: {fileID: 0}
     - target: {fileID: 6888959008920424470, guid: 3cc3ca4ad3df4e74592edc281279a537, type: 3}
       propertyPath: m_Name
