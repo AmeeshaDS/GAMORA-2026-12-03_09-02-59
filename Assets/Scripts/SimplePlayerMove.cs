@@ -1,13 +1,11 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
-#endif
 
 [RequireComponent(typeof(CharacterController))]
 public class SimplePlayerMove : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 6f;
+    public float moveSpeed = 7f;
     public float sprintMultiplier = 1.5f;
     public float gravity = -20f;
     public float jumpHeight = 1.4f;
@@ -24,7 +22,7 @@ public class SimplePlayerMove : MonoBehaviour
     public float maxLookAngle = 80f;
 
     [Header("Interaction")]
-    public float interactRange = 7f;
+    public float interactRange = 400f;
     public string interactTag = "Interactable";
 
     [Header("Voice / Audio")]
@@ -34,13 +32,13 @@ public class SimplePlayerMove : MonoBehaviour
 
     [Header("Live Mini-Map")]
     public bool showMiniMap = true;
-    public bool autoCenterMapOnPlayer = true;
+    public bool autoCenterOnPlayer = true;
+    public Vector2 mapCenterXZ = new Vector2(500f, 500f);
+    public float mapRadius = 250f;
     public Transform zone1BeachPoint;
     public Transform zone2BridgePoint;
     public Transform zone3SettlementPoint;
     public Transform zone4RadioPoint;
-    public Vector2 mapWorldCenterXZ = new Vector2(500f, 500f);
-    public float mapWorldRadius = 120f;
 
     private CharacterController controller;
     private float verticalVelocity;
@@ -58,63 +56,48 @@ public class SimplePlayerMove : MonoBehaviour
     private bool waitingForEndingChoice = false;
     private string endingResult = "";
 
-    private Collider currentInteractTarget = null;
-    private string currentPromptText = "";
-    private string statusMessage = "";
-    private float statusMessageTimer = 0f;
+    private Collider currentTarget = null;
+    private string currentPrompt = "";
+    private string statusBanner = "";
+    private float statusTimer = 0f;
 
-    private Texture2D solidTex;
+    private Texture2D pxTex;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
 
         if (cameraTransform == null && Camera.main != null)
-        {
             cameraTransform = Camera.main.transform;
-        }
 
         if (animator == null)
-        {
             animator = GetComponentInChildren<Animator>();
-        }
 
         if (voiceAudioSource == null)
-        {
             voiceAudioSource = GetComponent<AudioSource>();
-        }
 
-        AutoAssignMissingZonePoints();
+        AutoFindZones();
 
-        solidTex = new Texture2D(1, 1);
-        solidTex.SetPixel(0, 0, Color.white);
-        solidTex.Apply();
-    }
-
-    private void AutoAssignMissingZonePoints()
-    {
-        Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsSortMode.None);
-        foreach (Transform t in allTransforms)
-        {
-            if (t == null) continue;
-            string n = t.name.ToLower();
-
-            if (zone1BeachPoint == null && n.Contains("crate"))
-                zone1BeachPoint = t;
-            else if (zone2BridgePoint == null && n.Contains("bridge"))
-                zone2BridgePoint = t;
-            else if (zone3SettlementPoint == null && (n.Contains("cable") || n.Contains("oldhouse") || n.Contains("house")))
-                zone3SettlementPoint = t;
-            else if (zone4RadioPoint == null && n.Contains("radio"))
-                zone4RadioPoint = t;
-        }
+        pxTex = new Texture2D(1, 1);
+        pxTex.SetPixel(0, 0, Color.white);
+        pxTex.Apply();
     }
 
     private void OnDestroy()
     {
-        if (solidTex != null)
+        if (pxTex != null) Destroy(pxTex);
+    }
+
+    private void AutoFindZones()
+    {
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
         {
-            Destroy(solidTex);
+            if (t == null) continue;
+            string n = t.name.ToLower();
+            if (zone1BeachPoint == null && n.Contains("crate")) zone1BeachPoint = t;
+            else if (zone2BridgePoint == null && n.Contains("bridge")) zone2BridgePoint = t;
+            else if (zone3SettlementPoint == null && (n.Contains("cable") || n.Contains("house"))) zone3SettlementPoint = t;
+            else if (zone4RadioPoint == null && n.Contains("radio")) zone4RadioPoint = t;
         }
     }
 
@@ -122,84 +105,21 @@ public class SimplePlayerMove : MonoBehaviour
     {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        ShowStatus("Mission 1: Go to Wooden Crate and press [E].", 6f);
+        SetBanner("Mission 1: Go to the Crate and press [E].", 6f);
+        Debug.Log("[ECHOES 09.4] SimplePlayerMove v3 Started on " + gameObject.name);
     }
 
-    private void ShowStatus(string msg, float duration = 6f)
+    private void SetBanner(string text, float seconds = 5f)
     {
-        statusMessage = msg;
-        statusMessageTimer = duration;
-        Debug.Log("[STATUS] " + msg);
+        statusBanner = text;
+        statusTimer = seconds;
+        Debug.Log("[BANNER] " + text);
     }
 
-    private void PlayVoice(AudioClip clip)
+    private void PlayClip(AudioClip clip)
     {
         if (voiceAudioSource != null && clip != null)
-        {
             voiceAudioSource.PlayOneShot(clip);
-        }
-    }
-
-    private void ReadInputs(out float h, out float v, out bool sprinting, out bool jumpPressed, out bool interactPressed, out bool mapToggle, out bool unlockCursor, out bool key1, out bool key2, out Vector2 lookDelta)
-    {
-        h = 0f;
-        v = 0f;
-        sprinting = false;
-        jumpPressed = false;
-        interactPressed = false;
-        mapToggle = false;
-        unlockCursor = false;
-        key1 = false;
-        key2 = false;
-        lookDelta = Vector2.zero;
-
-#if ENABLE_INPUT_SYSTEM
-        var kb = Keyboard.current;
-        var mouse = Mouse.current;
-        if (kb != null)
-        {
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) h -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) h += 1f;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v -= 1f;
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v += 1f;
-
-            sprinting = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
-            jumpPressed = kb.spaceKey.wasPressedThisFrame;
-            interactPressed = kb.eKey.wasPressedThisFrame;
-            mapToggle = kb.mKey.wasPressedThisFrame;
-            unlockCursor = kb.escapeKey.wasPressedThisFrame;
-            key1 = kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame;
-            key2 = kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame;
-        }
-        if (mouse != null)
-        {
-            lookDelta = mouse.delta.ReadValue();
-        }
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Mathf.Approximately(h, 0f))
-        {
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) h -= 1f;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) h += 1f;
-        }
-        if (Mathf.Approximately(v, 0f))
-        {
-            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) v -= 1f;
-            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) v += 1f;
-        }
-        sprinting = sprinting || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        jumpPressed = jumpPressed || Input.GetKeyDown(KeyCode.Space);
-        interactPressed = interactPressed || Input.GetKeyDown(KeyCode.E);
-        mapToggle = mapToggle || Input.GetKeyDown(KeyCode.M);
-        unlockCursor = unlockCursor || Input.GetKeyDown(KeyCode.Escape);
-        key1 = key1 || Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
-        key2 = key2 || Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
-        if (lookDelta == Vector2.zero)
-        {
-            lookDelta = new Vector2(Input.GetAxis("Mouse X") * 10f, Input.GetAxis("Mouse Y") * 10f);
-        }
-#endif
     }
 
     private void Update()
@@ -207,393 +127,294 @@ public class SimplePlayerMove : MonoBehaviour
         if (speedBoostTimer > 0f)
         {
             speedBoostTimer -= Time.deltaTime;
-            if (speedBoostTimer <= 0f)
-            {
-                speedBoostTimer = 0f;
-                speedBoostMultiplier = 1f;
-            }
+            if (speedBoostTimer <= 0f) { speedBoostTimer = 0f; speedBoostMultiplier = 1f; }
         }
 
-        if (statusMessageTimer > 0f)
+        if (statusTimer > 0f)
         {
-            statusMessageTimer -= Time.deltaTime;
-            if (statusMessageTimer <= 0f)
-            {
-                statusMessageTimer = 0f;
-                statusMessage = "";
-            }
+            statusTimer -= Time.deltaTime;
+            if (statusTimer <= 0f) { statusTimer = 0f; statusBanner = ""; }
         }
 
-        ReadInputs(out float h, out float v, out bool sprinting, out bool jumpPressed, out bool interactPressed, out bool mapToggle, out bool unlockCursor, out bool key1, out bool key2, out Vector2 delta);
+        var kb = Keyboard.current;
+        var mouse = Mouse.current;
 
-        if (unlockCursor)
+        if (kb != null && kb.escapeKey.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
 
-        if (mapToggle)
+        if (kb != null && kb.mKey.wasPressedThisFrame)
         {
             showMiniMap = !showMiniMap;
         }
 
-        if (waitingForEndingChoice)
+        // Ending choice keys [1] / [2]
+        if (waitingForEndingChoice && kb != null)
         {
-            if (key1)
+            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
             {
                 waitingForEndingChoice = false;
                 task4RadioDone = true;
                 missionStep = 4;
-                endingResult = "ENDING A: ANSWERED FREQUENCY 09.4 — Vault unlocked. You are the new anchor node.";
-                ShowStatus(endingResult, 12f);
+                endingResult = "ENDING A: Answered Frequency 09.4 — You became the anchor node.";
+                SetBanner(endingResult, 12f);
                 return;
             }
-            if (key2)
+            if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
             {
                 waitingForEndingChoice = false;
                 task4RadioDone = true;
                 missionStep = 4;
-                endingResult = "ENDING B: CUT THE SIGNAL & ESCAPE — Power severed, Signal 09.4 cut, and raft escape triggered.";
-                ShowStatus(endingResult, 12f);
+                endingResult = "ENDING B: Cut Signal 09.4 — Beacon triggered for escape.";
+                SetBanner(endingResult, 12f);
                 return;
             }
         }
 
-        if (cameraTransform != null)
+        // Mouse Look
+        if (cameraTransform != null && mouse != null)
         {
-            float mouseX = delta.x * mouseSensitivity;
-            float mouseY = delta.y * mouseSensitivity;
-
-            transform.Rotate(Vector3.up * mouseX);
-            pitch -= mouseY;
+            Vector2 d = mouse.delta.ReadValue();
+            transform.Rotate(Vector3.up * (d.x * mouseSensitivity));
+            pitch -= d.y * mouseSensitivity;
             pitch = Mathf.Clamp(pitch, -maxLookAngle, maxLookAngle);
             cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
-        bool isGrounded = controller.isGrounded;
-        if (isGrounded && verticalVelocity < 0f)
+        // Movement
+        float h = 0f, v = 0f;
+        bool sprint = false, jump = false, pressE = false;
+
+        if (kb != null)
         {
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) h -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) h += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v -= 1f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v += 1f;
+
+            sprint = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            jump = kb.spaceKey.wasPressedThisFrame;
+            pressE = kb.eKey.wasPressedThisFrame;
+        }
+
+        if (controller.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
-        }
 
-        Vector3 moveDir = transform.right * h + transform.forward * v;
-        if (moveDir.sqrMagnitude > 1f) moveDir.Normalize();
+        Vector3 move = transform.right * h + transform.forward * v;
+        if (move.sqrMagnitude > 1f) move.Normalize();
 
-        bool isMoving = moveDir.sqrMagnitude > 0.01f;
-        bool isRunning = isMoving && sprinting;
-        float speed = moveSpeed * (isRunning ? sprintMultiplier : 1f) * speedBoostMultiplier;
+        bool moving = move.sqrMagnitude > 0.01f;
+        bool running = moving && sprint;
+        float spd = moveSpeed * (running ? sprintMultiplier : 1f) * speedBoostMultiplier;
 
-        if (jumpPressed && isGrounded)
-        {
+        if (jump && controller.isGrounded)
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
-        }
 
         verticalVelocity += gravity * Time.deltaTime;
-        controller.Move((moveDir * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+        controller.Move((move * spd + Vector3.up * verticalVelocity) * Time.deltaTime);
 
         if (animator != null && !string.IsNullOrEmpty(speedParameterName))
         {
-            float targetAnim = 0f;
-            if (isMoving) targetAnim = isRunning ? runAnimSpeed : walkAnimSpeed;
-            float currentAnim = animator.GetFloat(speedParameterName);
-            animator.SetFloat(speedParameterName, Mathf.Lerp(currentAnim, targetAnim, Time.deltaTime * 12f));
+            float targetAnim = moving ? (running ? runAnimSpeed : walkAnimSpeed) : 0f;
+            float curAnim = animator.GetFloat(speedParameterName);
+            animator.SetFloat(speedParameterName, Mathf.Lerp(curAnim, targetAnim, Time.deltaTime * 12f));
         }
 
-        UpdateInteractTarget();
+        FindInteractTarget();
 
-        if (interactPressed)
+        if (pressE)
         {
-            Debug.Log("[E PRESSED] Target: " + (currentInteractTarget != null ? currentInteractTarget.name : "NONE"));
-            if (currentInteractTarget != null)
-            {
-                HandleTargetInteraction(currentInteractTarget);
-            }
-            else if (!string.IsNullOrEmpty(currentPromptText))
-            {
-                CompleteCurrentMissionFallback();
-            }
+            Debug.Log("[E] Pressed! CurrentTarget = " + (currentTarget != null ? currentTarget.name : "null"));
+            if (currentTarget != null)
+                TriggerInteraction(currentTarget);
+            else
+                AdvanceNextMissionDirectly();
         }
     }
 
-    private void CompleteCurrentMissionFallback()
+    private void FindInteractTarget()
     {
-        if (!task1CrateDone)
-        {
-            PlayVoice(log1VoiceClip);
-            task1CrateDone = true;
-            missionStep = 1;
-            ShowStatus("Log #1: \"09.4 is not a rescue signal—it's calling back.\" | Reward: Log #1 Unlocked", 6f);
-        }
-        else if (!task2BridgeDone)
-        {
-            ApplyBridgeSpeedBoost(1.4f, 25f);
-            task2BridgeDone = true;
-            missionStep = 2;
-            ShowStatus("Mission 2 Complete! Reward: Speed Boost (1.4x) Unlocked!", 6f);
-        }
-        else if (!task3CableDone)
-        {
-            task3CableDone = true;
-            missionStep = 3;
-            ShowStatus("Mission 3 Complete! Reward: Frequency 09.4 Clue Unlocked!", 6f);
-        }
-        else if (!task4RadioDone)
-        {
-            PlayVoice(radioSignalClip);
-            waitingForEndingChoice = true;
-            ShowStatus("FREQUENCY 09.4 ACTIVE — Choose [1] Ending A or [2] Ending B", 12f);
-        }
-    }
-
-    private void UpdateInteractTarget()
-    {
-        currentInteractTarget = null;
-        currentPromptText = "";
+        currentTarget = null;
+        currentPrompt = "";
 
         if (waitingForEndingChoice || missionStep >= 4) return;
 
-        Vector3 center = transform.position + Vector3.up * 1.0f;
-        Collider[] hits = Physics.OverlapSphere(center, interactRange);
-        float bestDist = float.MaxValue;
+        Vector3 origin = transform.position + Vector3.up * 1.0f;
+        Collider[] cols = Physics.OverlapSphere(origin, interactRange);
+        float best = float.MaxValue;
 
-        foreach (Collider col in hits)
+        foreach (Collider c in cols)
         {
-            if (col == null) continue;
-            if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
-
-            string objName = col.name.ToLower();
-            bool hasTag = false;
+            if (c == null || c.transform == transform || c.transform.IsChildOf(transform)) continue;
+            string n = c.name.ToLower();
+            bool tagged = false;
             if (!string.IsNullOrEmpty(interactTag))
             {
-                try { hasTag = col.CompareTag(interactTag); }
-                catch { hasTag = false; }
+                try { tagged = c.CompareTag(interactTag); } catch { tagged = false; }
             }
 
-            if (objName.Contains("crate") || objName.Contains("bridge") ||
-                objName.Contains("cable") || objName.Contains("radio") ||
-                objName.Contains("house") || hasTag)
+            if (n.Contains("crate") || n.Contains("bridge") || n.Contains("cable") || n.Contains("radio") || n.Contains("house") || tagged)
             {
-                float d = Vector3.Distance(center, col.ClosestPoint(center));
-                if (d < bestDist)
+                float dist = Vector3.Distance(origin, c.ClosestPoint(origin));
+                if (dist < best)
                 {
-                    bestDist = d;
-                    currentInteractTarget = col;
-
-                    if (objName.Contains("crate"))
-                        currentPromptText = "Press [E] to Search Crate";
-                    else if (objName.Contains("bridge"))
-                        currentPromptText = "Press [E] to Inspect Bridge";
-                    else if (objName.Contains("cable") || objName.Contains("house"))
-                        currentPromptText = "Press [E] to Follow Power Cable";
-                    else if (objName.Contains("radio"))
-                        currentPromptText = "Press [E] to Tune Frequency 09.4";
-                    else
-                        currentPromptText = "Press [E] to Interact";
+                    best = dist;
+                    currentTarget = c;
+                    if (n.Contains("crate")) currentPrompt = "Press [E] to Search Crate";
+                    else if (n.Contains("bridge")) currentPrompt = "Press [E] to Inspect Bridge";
+                    else if (n.Contains("cable") || n.Contains("house")) currentPrompt = "Press [E] to Trace Power Cable";
+                    else if (n.Contains("radio")) currentPrompt = "Press [E] to Tune Radio 09.4";
+                    else currentPrompt = "Press [E] to Interact";
                 }
             }
         }
     }
 
-    private void HandleTargetInteraction(Collider target)
+    private void TriggerInteraction(Collider col)
     {
-        string objName = target.name.ToLower();
-
-        if (objName.Contains("crate"))
-        {
-            PlayVoice(log1VoiceClip);
-            task1CrateDone = true;
-            if (missionStep < 1) missionStep = 1;
-            ShowStatus("Log #1: \"09.4 is not a rescue signal—it's calling back.\" | Reward: Log #1 Unlocked", 6f);
-        }
-        else if (objName.Contains("bridge"))
-        {
-            ApplyBridgeSpeedBoost(1.4f, 25f);
-            task2BridgeDone = true;
-            if (missionStep < 2) missionStep = 2;
-            ShowStatus("Mission 2 Complete! Reward: Speed Boost (1.4x) Unlocked!", 6f);
-        }
-        else if (objName.Contains("cable") || objName.Contains("house"))
-        {
-            task3CableDone = true;
-            if (missionStep < 3) missionStep = 3;
-            ShowStatus("Mission 3 Complete! Reward: Frequency 09.4 Clue Unlocked!", 6f);
-        }
-        else if (objName.Contains("radio"))
-        {
-            PlayVoice(radioSignalClip);
-            waitingForEndingChoice = true;
-            ShowStatus("FREQUENCY 09.4 ACTIVE — Choose [1] Ending A or [2] Ending B", 12f);
-        }
-        else
-        {
-            ShowStatus("Interacted with " + target.name, 3f);
-        }
+        string n = col.name.ToLower();
+        if (n.Contains("crate")) CompleteStep1();
+        else if (n.Contains("bridge")) CompleteStep2();
+        else if (n.Contains("cable") || n.Contains("house")) CompleteStep3();
+        else if (n.Contains("radio")) CompleteStep4();
+        else AdvanceNextMissionDirectly();
     }
 
-    public void ApplyBridgeSpeedBoost(float multiplier = 1.4f, float duration = 20f)
+    private void AdvanceNextMissionDirectly()
     {
-        speedBoostMultiplier = multiplier;
-        speedBoostTimer = duration;
+        if (!task1CrateDone) CompleteStep1();
+        else if (!task2BridgeDone) CompleteStep2();
+        else if (!task3CableDone) CompleteStep3();
+        else if (!task4RadioDone) CompleteStep4();
     }
 
-    private string FormatTaskLine(bool done, bool active, string title, string reward)
+    private void CompleteStep1()
     {
-        string mark = done ? "[✓]" : (active ? "[•]" : "[ ]");
-        string suffix = done ? " (DONE)" : (" -> " + reward);
-        return $"{mark} {title}{suffix}";
+        PlayClip(log1VoiceClip);
+        task1CrateDone = true;
+        if (missionStep < 1) missionStep = 1;
+        SetBanner("Log #1: \"09.4 is not a rescue signal—it's calling back.\"", 6f);
     }
 
-    private void DrawAlwaysOnTaskPanel()
+    private void CompleteStep2()
     {
-        float x = 20f;
-        float y = 20f;
-        float w = 440f;
-        float h = 152f;
-
-        Color prevColor = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, 0.72f);
-        GUI.DrawTexture(new Rect(x, y, w, h), solidTex);
-        GUI.color = prevColor;
-
-        GUIStyle headerStyle = new GUIStyle(GUI.skin.label);
-        headerStyle.fontSize = 15;
-        headerStyle.fontStyle = FontStyle.Bold;
-        headerStyle.normal.textColor = new Color(1f, 0.82f, 0.3f);
-
-        GUIStyle taskStyle = new GUIStyle(GUI.skin.label);
-        taskStyle.fontSize = 13;
-        taskStyle.fontStyle = FontStyle.Bold;
-
-        GUI.Label(new Rect(x + 12f, y + 8f, w - 24f, 22f), "MISSIONS & REWARDS (ECHOES 09.4)", headerStyle);
-
-        string[] lines = new string[]
-        {
-            FormatTaskLine(task1CrateDone, missionStep == 0, "1. Search Beach Crate [E]", "Log #1"),
-            FormatTaskLine(task2BridgeDone, missionStep == 1, "2. Inspect River Bridge [E]", "Speed Boost"),
-            FormatTaskLine(task3CableDone, missionStep == 2, "3. Trace Settlement Cable [E]", "Freq 09.4 Clue"),
-            FormatTaskLine(task4RadioDone, missionStep == 3, "4. Tune Summit Radio [E]", "Ending A / B")
-        };
-
-        bool[] doneFlags = new bool[] { task1CrateDone, task2BridgeDone, task3CableDone, task4RadioDone };
-
-        for (int i = 0; i < lines.Length; i++)
-        {
-            taskStyle.normal.textColor = doneFlags[i]
-                ? new Color(0.45f, 1f, 0.55f)
-                : (missionStep == i ? Color.white : new Color(0.75f, 0.75f, 0.75f));
-
-            GUI.Label(new Rect(x + 12f, y + 32f + i * 27f, w - 24f, 24f), lines[i], taskStyle);
-        }
+        speedBoostMultiplier = 1.4f;
+        speedBoostTimer = 25f;
+        task2BridgeDone = true;
+        if (missionStep < 2) missionStep = 2;
+        SetBanner("Mission 2 Complete! Speed Boost Unlocked!", 6f);
     }
 
-    private Vector2 GetActiveMapCenter()
+    private void CompleteStep3()
     {
-        if (autoCenterMapOnPlayer)
-        {
-            return new Vector2(transform.position.x, transform.position.z);
-        }
-        return mapWorldCenterXZ;
+        task3CableDone = true;
+        if (missionStep < 3) missionStep = 3;
+        SetBanner("Mission 3 Complete! Frequency 09.4 Clue Found!", 6f);
     }
 
-    private Vector2 WorldToMapPos(Vector3 worldPos, Rect mapRect)
+    private void CompleteStep4()
     {
-        Vector2 centerXZ = GetActiveMapCenter();
-        float nx = Mathf.Clamp((worldPos.x - centerXZ.x) / mapWorldRadius, -1f, 1f);
-        float nz = Mathf.Clamp((worldPos.z - centerXZ.y) / mapWorldRadius, -1f, 1f);
-
-        float px = mapRect.x + mapRect.width * 0.5f + nx * (mapRect.width * 0.44f);
-        float py = mapRect.y + mapRect.height * 0.5f - nz * (mapRect.height * 0.44f);
-        return new Vector2(px, py);
+        PlayClip(radioSignalClip);
+        waitingForEndingChoice = true;
+        SetBanner("FREQUENCY 09.4 — Press [1] Ending A or [2] Ending B", 12f);
     }
 
-    private void DrawMiniMap()
+    private Vector2 WorldToMiniMap(Vector3 worldPos, Rect box)
     {
-        if (!showMiniMap) return;
+        Vector2 c = autoCenterOnPlayer ? new Vector2(transform.position.x, transform.position.z) : mapCenterXZ;
+        float nx = Mathf.Clamp((worldPos.x - c.x) / mapRadius, -1f, 1f);
+        float nz = Mathf.Clamp((worldPos.z - c.y) / mapRadius, -1f, 1f);
+        float mx = box.x + box.width * 0.5f + nx * (box.width * 0.43f);
+        float my = box.y + box.height * 0.5f - nz * (box.height * 0.43f);
+        return new Vector2(mx, my);
+    }
 
-        float size = 185f;
-        float x = Screen.width - size - 20f;
-        float y = 20f;
-        Rect mapRect = new Rect(x, y, size, size);
-
-        Color prevColor = GUI.color;
-
-        GUI.color = new Color(0.06f, 0.14f, 0.18f, 0.88f);
-        GUI.DrawTexture(mapRect, solidTex);
-
-        GUI.color = new Color(0.4f, 0.7f, 0.8f, 0.22f);
-        GUI.DrawTexture(new Rect(x + size * 0.5f, y + 20f, 1f, size - 24f), solidTex);
-        GUI.DrawTexture(new Rect(x + 6f, y + 20f + (size - 24f) * 0.5f, size - 12f, 1f), solidTex);
-
-        GUI.color = new Color(0.7f, 0.85f, 0.9f, 0.65f);
-        GUI.DrawTexture(new Rect(x, y, size, 2f), solidTex);
-        GUI.DrawTexture(new Rect(x, y + size - 2f, size, 2f), solidTex);
-        GUI.DrawTexture(new Rect(x, y, 2f, size), solidTex);
-        GUI.DrawTexture(new Rect(x + size - 2f, y, 2f, size), solidTex);
-
-        GUIStyle labelStyle = new GUIStyle(GUI.skin.label);
-        labelStyle.fontSize = 11;
-        labelStyle.fontStyle = FontStyle.Bold;
-        labelStyle.normal.textColor = Color.white;
-        GUI.Label(new Rect(x + 6f, y + 4f, size - 12f, 18f), "LIVE MAP [M]", labelStyle);
-
-        DrawZoneBlip(zone1BeachPoint, new Color(0.95f, 0.85f, 0.3f), "Z1", mapRect, labelStyle);
-        DrawZoneBlip(zone2BridgePoint, new Color(0.35f, 0.8f, 1f), "Z2", mapRect, labelStyle);
-        DrawZoneBlip(zone3SettlementPoint, new Color(1f, 0.55f, 0.25f), "Z3", mapRect, labelStyle);
-        DrawZoneBlip(zone4RadioPoint, new Color(1f, 0.25f, 0.35f), "Z4", mapRect, labelStyle);
-
-        Vector2 pPos = WorldToMapPos(transform.position, mapRect);
-        GUI.color = new Color(0.2f, 1f, 0.4f, 1f);
-        GUI.DrawTexture(new Rect(pPos.x - 5f, pPos.y - 5f, 10f, 10f), solidTex);
-
-        Vector2 dir2D = new Vector2(transform.forward.x, -transform.forward.z).normalized;
-        Vector2 tipPos = pPos + dir2D * 10f;
+    private void DrawBlip(Transform t, Color col, string tag, Rect box, GUIStyle lbl)
+    {
+        if (t == null) return;
+        Vector2 p = WorldToMiniMap(t.position, box);
+        GUI.color = col;
+        GUI.DrawTexture(new Rect(p.x - 4f, p.y - 4f, 8f, 8f), pxTex);
         GUI.color = Color.white;
-        GUI.DrawTexture(new Rect(tipPos.x - 2.5f, tipPos.y - 2.5f, 5f, 5f), solidTex);
-
-        GUI.color = prevColor;
-    }
-
-    private void DrawZoneBlip(Transform target, Color color, string tag, Rect mapRect, GUIStyle style)
-    {
-        if (target == null) return;
-        Vector2 pos = WorldToMapPos(target.position, mapRect);
-        GUI.color = color;
-        GUI.DrawTexture(new Rect(pos.x - 4f, pos.y - 4f, 8f, 8f), solidTex);
-        GUI.color = Color.white;
-        GUI.Label(new Rect(pos.x + 5f, pos.y - 7f, 28f, 16f), tag, style);
+        GUI.Label(new Rect(p.x + 5f, p.y - 7f, 32f, 18f), tag, lbl);
     }
 
     private void OnGUI()
     {
-        DrawAlwaysOnTaskPanel();
-        DrawMiniMap();
+        if (pxTex == null) return;
+        Color oldCol = GUI.color;
 
-        GUIStyle promptStyle = new GUIStyle(GUI.skin.box);
-        promptStyle.fontSize = 20;
-        promptStyle.fontStyle = FontStyle.Bold;
-        promptStyle.alignment = TextAnchor.MiddleCenter;
+        // 1. Always-On Task HUD (Top-Left)
+        float tx = 20f, ty = 20f, tw = 430f, th = 148f;
+        GUI.color = new Color(0f, 0f, 0f, 0.78f);
+        GUI.DrawTexture(new Rect(tx, ty, tw, th), pxTex);
+        GUI.color = oldCol;
 
-        if (currentInteractTarget != null && !string.IsNullOrEmpty(currentPromptText))
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
+        titleStyle.normal.textColor = new Color(1f, 0.85f, 0.25f);
+        GUI.Label(new Rect(tx + 12f, ty + 8f, tw - 24f, 22f), "TASKS (ECHOES OF FREQUENCY 09.4)", titleStyle);
+
+        string[] tasks =
         {
-            GUI.Box(new Rect((Screen.width - 380f) * 0.5f, Screen.height * 0.65f, 380f, 48f), currentPromptText, promptStyle);
+            (task1CrateDone ? "[✓]" : (missionStep == 0 ? "[•]" : "[ ]")) + " 1. Search Crate [E] -> Log #1",
+            (task2BridgeDone ? "[✓]" : (missionStep == 1 ? "[•]" : "[ ]")) + " 2. Inspect Bridge [E] -> Speed Boost",
+            (task3CableDone ? "[✓]" : (missionStep == 2 ? "[•]" : "[ ]")) + " 3. Trace Cable [E] -> Freq 09.4 Clue",
+            (task4RadioDone ? "[✓]" : (missionStep == 3 ? "[•]" : "[ ]")) + " 4. Tune Radio [E] -> Ending A / B"
+        };
+        bool[] done = { task1CrateDone, task2BridgeDone, task3CableDone, task4RadioDone };
+
+        for (int i = 0; i < 4; i++)
+        {
+            GUIStyle row = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
+            row.normal.textColor = done[i] ? new Color(0.4f, 1f, 0.55f) : (missionStep == i ? Color.white : Color.gray);
+            GUI.Label(new Rect(tx + 12f, ty + 32f + i * 26f, tw - 24f, 22f), tasks[i], row);
         }
+
+        // 2. Live Mini-Map (Top-Right)
+        if (showMiniMap)
+        {
+            float ms = 190f;
+            float mx = Screen.width - ms - 20f;
+            float my = 20f;
+            Rect mapBox = new Rect(mx, my, ms, ms);
+
+            GUI.color = new Color(0.05f, 0.12f, 0.16f, 0.88f);
+            GUI.DrawTexture(mapBox, pxTex);
+
+            GUI.color = new Color(0.7f, 0.9f, 1f, 0.6f);
+            GUI.DrawTexture(new Rect(mx, my, ms, 2f), pxTex);
+            GUI.DrawTexture(new Rect(mx, my + ms - 2f, ms, 2f), pxTex);
+            GUI.DrawTexture(new Rect(mx, my, 2f, ms), pxTex);
+            GUI.DrawTexture(new Rect(mx + ms - 2f, my, 2f, ms), pxTex);
+
+            GUIStyle mLbl = new GUIStyle(GUI.skin.label) { fontSize = 11, fontStyle = FontStyle.Bold };
+            mLbl.normal.textColor = Color.white;
+            GUI.Label(new Rect(mx + 6f, my + 4f, ms - 12f, 18f), "LIVE MAP [M]", mLbl);
+
+            DrawBlip(zone1BeachPoint, Color.yellow, "Z1", mapBox, mLbl);
+            DrawBlip(zone2BridgePoint, Color.cyan, "Z2", mapBox, mLbl);
+            DrawBlip(zone3SettlementPoint, new Color(1f, 0.55f, 0.2f), "Z3", mapBox, mLbl);
+            DrawBlip(zone4RadioPoint, new Color(1f, 0.25f, 0.35f), "Z4", mapBox, mLbl);
+
+            Vector2 pp = WorldToMiniMap(transform.position, mapBox);
+            GUI.color = new Color(0.2f, 1f, 0.4f, 1f);
+            GUI.DrawTexture(new Rect(pp.x - 5f, pp.y - 5f, 10f, 10f), pxTex);
+
+            GUI.color = oldCol;
+        }
+
+        // 3. Prompt & Status Banner
+        GUIStyle boxStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+
+        if (currentTarget != null && !string.IsNullOrEmpty(currentPrompt))
+            GUI.Box(new Rect((Screen.width - 380f) * 0.5f, Screen.height * 0.65f, 380f, 46f), currentPrompt, boxStyle);
 
         if (waitingForEndingChoice)
-        {
-            GUI.Box(
-                new Rect((Screen.width - 760f) * 0.5f, Screen.height * 0.45f, 760f, 64f),
-                "Press [1] Answer Frequency 09.4 (Ending A)    |    Press [2] Cut Signal & Escape (Ending B)",
-                promptStyle
-            );
-        }
+            GUI.Box(new Rect((Screen.width - 740f) * 0.5f, Screen.height * 0.45f, 740f, 58f), "Press [1] Ending A (Answer 09.4)   |   Press [2] Ending B (Cut Signal)", boxStyle);
 
-        if (!string.IsNullOrEmpty(statusMessage))
-        {
-            GUIStyle msgStyle = new GUIStyle(GUI.skin.box);
-            msgStyle.fontSize = 18;
-            msgStyle.fontStyle = FontStyle.Bold;
-            msgStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Box(new Rect((Screen.width - 860f) * 0.5f, Screen.height * 0.14f, 860f, 60f), statusMessage, msgStyle);
-        }
+        if (!string.IsNullOrEmpty(statusBanner))
+            GUI.Box(new Rect((Screen.width - 840f) * 0.5f, Screen.height * 0.14f, 840f, 54f), statusBanner, boxStyle);
     }
 }
