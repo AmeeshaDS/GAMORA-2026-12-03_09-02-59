@@ -31,6 +31,18 @@ public class EchoesPlayerController : MonoBehaviour
     public float fallDamageThreshold = 10f;
     public float fallDamageMultiplier = 2.2f;
 
+    [Header("Dangerous Zones (4)")]
+    public Transform dangerZone1Anchor;
+    public float dangerZone1Radius = 100000f;
+    public Transform dangerZone2Anchor;
+    public float dangerZone2Radius = 25f;
+    public Transform dangerZone3Anchor;
+    public float dangerZone3Radius = 25f;
+    public Transform dangerZone4Anchor;
+    public float dangerZone4Radius = 25f;
+    public float dangerDamagePerSec = 16f;
+    public string dangerZoneLabel = "SIGNAL INTERFERENCE / HAZARD ZONE";
+
     [Header("Story Card Popup")]
     public float storyCardDuration = 9f;
 
@@ -69,6 +81,10 @@ public class EchoesPlayerController : MonoBehaviour
     private bool awaitingEnding;
 
     private bool inActiveZoneRange;
+    private bool inDangerZone;
+    private float dangerAlertCooldown;
+    private bool dangerLogShown;
+
     private string hoveredPrompt = "";
     private string alertLine = "";
     private float alertLeft;
@@ -88,6 +104,7 @@ public class EchoesPlayerController : MonoBehaviour
     private RectTransform radarPlotArea;
     private RectTransform selfMarker;
     private RectTransform[] zoneMarkers = new RectTransform[4];
+    private RectTransform[] dangerMarkers = new RectTransform[4];
     private GameObject actionPromptPanel;
     private Text actionPromptLabel;
     private GameObject alertPanel;
@@ -131,6 +148,13 @@ public class EchoesPlayerController : MonoBehaviour
             else if (zone2Anchor == null && (lower.Contains("bridge") || lower.Contains("zone2") || lower.Contains("zone_2"))) zone2Anchor = tr;
             else if (zone3Anchor == null && (lower.Contains("cable") || lower.Contains("house") || lower.Contains("zone3") || lower.Contains("zone_3"))) zone3Anchor = tr;
             else if (zone4Anchor == null && (lower.Contains("radio") || lower.Contains("ampfilter") || lower.Contains("zone4") || lower.Contains("zone_4"))) zone4Anchor = tr;
+            else if (lower.Contains("danger") || lower.Contains("hazard") || lower.Contains("toxic") || lower.Contains("radiation"))
+            {
+                if (dangerZone1Anchor == null) dangerZone1Anchor = tr;
+                else if (dangerZone2Anchor == null) dangerZone2Anchor = tr;
+                else if (dangerZone3Anchor == null) dangerZone3Anchor = tr;
+                else if (dangerZone4Anchor == null) dangerZone4Anchor = tr;
+            }
         }
     }
 
@@ -291,6 +315,19 @@ public class EchoesPlayerController : MonoBehaviour
             Text zt = MakeText(zGo.transform, "Tag", dotNames[i], uiFont, 11, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             zt.GetComponent<RectTransform>().anchoredPosition = new Vector2(15f, 0f);
             zt.GetComponent<RectTransform>().sizeDelta = new Vector2(28f, 16f);
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject dGo = new GameObject("DangerDot_" + i);
+            dGo.transform.SetParent(radarPlotArea, false);
+            dGo.AddComponent<Image>().color = vitalCrimson;
+            dangerMarkers[i] = dGo.GetComponent<RectTransform>();
+            dangerMarkers[i].sizeDelta = new Vector2(10f, 10f);
+
+            Text dt = MakeText(dGo.transform, "Tag", "H" + (i + 1), uiFont, 10, FontStyle.Bold, new Color(1f, 0.42f, 0.48f), TextAnchor.MiddleLeft);
+            dt.GetComponent<RectTransform>().anchoredPosition = new Vector2(14f, 0f);
+            dt.GetComponent<RectTransform>().sizeDelta = new Vector2(32f, 16f);
         }
 
         GameObject pGo = new GameObject("PlayerDot");
@@ -480,6 +517,7 @@ public class EchoesPlayerController : MonoBehaviour
         {
             isDead = true;
             inActiveZoneRange = false;
+            inDangerZone = false;
             hoveredPrompt = "";
             PostAlert("VITAL BLOOD DEPLETED  •  Press [R] to Respawn", 12f);
         }
@@ -496,6 +534,7 @@ public class EchoesPlayerController : MonoBehaviour
         displayedBloodRatio = 1f;
         fallSpeed = 0f;
         peakY = respawnPos.y;
+        inDangerZone = false;
 
         if (charCtrl != null) charCtrl.enabled = false;
         transform.position = respawnPos;
@@ -574,6 +613,12 @@ public class EchoesPlayerController : MonoBehaviour
         {
             alertLeft -= Time.deltaTime;
             if (alertLeft <= 0f) { alertLeft = 0f; alertLine = ""; }
+        }
+
+        if (dangerAlertCooldown > 0f)
+        {
+            dangerAlertCooldown -= Time.deltaTime;
+            if (dangerAlertCooldown < 0f) dangerAlertCooldown = 0f;
         }
 
         if (!storyCardPinned && storyCardLeft > 0f)
@@ -684,6 +729,8 @@ public class EchoesPlayerController : MonoBehaviour
             ChangeBlood(-waterDamagePerSec * Time.deltaTime);
         }
 
+        EvaluateDangerZone();
+
         if (characterAnimator != null && !string.IsNullOrEmpty(animSpeedParam))
         {
             float targetVal = moving ? (running ? animRunValue : animWalkValue) : 0f;
@@ -701,6 +748,46 @@ public class EchoesPlayerController : MonoBehaviour
         UpdateHudDisplay();
     }
 
+    private bool IsInsideDangerAnchor(Transform anchor, float radius)
+    {
+        if (anchor == null || radius <= 0f) return false;
+        Vector3 delta = transform.position - anchor.position;
+        delta.y = 0f;
+        return delta.sqrMagnitude <= radius * radius;
+    }
+
+    private void EvaluateDangerZone()
+    {
+        inDangerZone = IsInsideDangerAnchor(dangerZone1Anchor, dangerZone1Radius) ||
+                       IsInsideDangerAnchor(dangerZone2Anchor, dangerZone2Radius) ||
+                       IsInsideDangerAnchor(dangerZone3Anchor, dangerZone3Radius) ||
+                       IsInsideDangerAnchor(dangerZone4Anchor, dangerZone4Radius);
+
+        if (inDangerZone)
+        {
+            if (dangerDamagePerSec > 0f)
+            {
+                ChangeBlood(-dangerDamagePerSec * Time.deltaTime);
+            }
+
+            if (dangerAlertCooldown <= 0f && !isDead)
+            {
+                PostAlert("WARNING  •  Entering " + dangerZoneLabel + "!", 2.5f);
+                dangerAlertCooldown = 3f;
+            }
+
+            if (!dangerLogShown && !isDead)
+            {
+                dangerLogShown = true;
+                ShowStoryCard(
+                    "HAZARD DETECTED  //  DANGER ZONE",
+                    dangerZoneLabel,
+                    "High signal interference and unstable ground here. Move through quickly or clear out to stop blood loss."
+                );
+            }
+        }
+    }
+
     private Transform GetAnchorForStage(int stageIndex)
     {
         if (stageIndex == 0) return zone1Anchor;
@@ -716,6 +803,11 @@ public class EchoesPlayerController : MonoBehaviour
         hoveredPrompt = "";
         if (awaitingEnding || currentStage >= 4 || isDead) return;
 
+        if (inDangerZone)
+        {
+            hoveredPrompt = "DANGER ZONE  •  Blood draining! Move out quickly";
+        }
+
         Transform activeAnchor = GetAnchorForStage(currentStage);
         if (activeAnchor == null) return;
 
@@ -727,7 +819,7 @@ public class EchoesPlayerController : MonoBehaviour
             inActiveZoneRange = true;
             hoveredPrompt = "[E]   COMPLETE ZONE 0" + stageNumber + "  •  " + activeAnchor.name.ToUpper();
         }
-        else if (dist <= interactRange * 2.5f)
+        else if (!inDangerZone && dist <= interactRange * 2.5f)
         {
             hoveredPrompt = "APPROACHING ZONE 0" + stageNumber + "  •  " + activeAnchor.name;
         }
@@ -831,7 +923,7 @@ public class EchoesPlayerController : MonoBehaviour
             bloodFillImage.fillAmount = displayedBloodRatio;
 
             float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * 9f);
-            bloodFillImage.color = targetRatio > 0.35f
+            bloodFillImage.color = (targetRatio > 0.35f && !inDangerZone)
                 ? vitalCrimson
                 : new Color(1f * pulse, 0.2f * pulse, 0.08f, 1f);
         }
@@ -839,7 +931,7 @@ public class EchoesPlayerController : MonoBehaviour
         if (bloodValueText != null)
         {
             float ratio = maxBlood > 0f ? Mathf.Clamp01(currentBlood / maxBlood) : 0f;
-            string tag = ratio <= 0.35f ? "LOW  •  " : "";
+            string tag = inDangerZone ? "HAZARD  •  " : (ratio <= 0.35f ? "LOW  •  " : "");
             bloodValueText.text = tag + Mathf.CeilToInt(currentBlood) + " / " + Mathf.CeilToInt(maxBlood);
         }
 
@@ -856,6 +948,16 @@ public class EchoesPlayerController : MonoBehaviour
                     zoneMarkers[i].gameObject.SetActive(exists);
                     if (exists) zoneMarkers[i].anchoredPosition = WorldToPlot(anchors[i].position);
                 }
+
+                Transform[] dangerAnchors = { dangerZone1Anchor, dangerZone2Anchor, dangerZone3Anchor, dangerZone4Anchor };
+                for (int i = 0; i < 4; i++)
+                {
+                    if (dangerMarkers[i] == null) continue;
+                    bool hasDanger = dangerAnchors[i] != null;
+                    dangerMarkers[i].gameObject.SetActive(hasDanger);
+                    if (hasDanger) dangerMarkers[i].anchoredPosition = WorldToPlot(dangerAnchors[i].position);
+                }
+
                 if (selfMarker != null) selfMarker.anchoredPosition = WorldToPlot(transform.position);
             }
         }
@@ -887,5 +989,22 @@ public class EchoesPlayerController : MonoBehaviour
         }
 
         if (endingPanel != null) endingPanel.SetActive(awaitingEnding);
+    }
+
+    private void DrawDangerGizmo(Transform anchor, float radius)
+    {
+        if (anchor == null || radius <= 0f) return;
+        Gizmos.color = new Color(1f, 0.2f, 0.25f, 0.35f);
+        Gizmos.DrawSphere(anchor.position, radius);
+        Gizmos.color = new Color(1f, 0.2f, 0.25f, 0.9f);
+        Gizmos.DrawWireSphere(anchor.position, radius);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        DrawDangerGizmo(dangerZone1Anchor, dangerZone1Radius);
+        DrawDangerGizmo(dangerZone2Anchor, dangerZone2Radius);
+        DrawDangerGizmo(dangerZone3Anchor, dangerZone3Radius);
+        DrawDangerGizmo(dangerZone4Anchor, dangerZone4Radius);
     }
 }
