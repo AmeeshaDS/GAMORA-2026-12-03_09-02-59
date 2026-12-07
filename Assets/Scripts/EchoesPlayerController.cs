@@ -31,6 +31,9 @@ public class EchoesPlayerController : MonoBehaviour
     public float fallDamageThreshold = 10f;
     public float fallDamageMultiplier = 2.2f;
 
+    [Header("Story Card Popup")]
+    public float storyCardDuration = 9f;
+
     [Header("Zone Progression & Audio")]
     public float interactRange = 8f;
     public AudioSource sfxSource;
@@ -71,6 +74,12 @@ public class EchoesPlayerController : MonoBehaviour
     private float alertLeft;
     private float displayedBloodRatio = 1f;
 
+    private string storyCardCode = "";
+    private string storyCardTitle = "";
+    private string storyCardBody = "";
+    private float storyCardLeft;
+    private bool storyCardPinned;
+
     private Canvas overlayCanvas;
     private Text[] missionLabels = new Text[4];
     private Image bloodFillImage;
@@ -83,9 +92,13 @@ public class EchoesPlayerController : MonoBehaviour
     private Text actionPromptLabel;
     private GameObject alertPanel;
     private Text alertLabel;
+    private GameObject storyCardPanel;
+    private Text storyCodeLabel;
+    private Text storyTitleLabel;
+    private Text storyBodyLabel;
     private GameObject endingPanel;
 
-    private readonly Color glassDark = new Color(0.02f, 0.04f, 0.07f, 0.72f);
+    private readonly Color glassDark = new Color(0.02f, 0.04f, 0.07f, 0.76f);
     private readonly Color signalTeal = new Color(0.18f, 0.82f, 0.88f, 0.95f);
     private readonly Color signalAmber = new Color(0.98f, 0.74f, 0.24f, 1f);
     private readonly Color vitalCrimson = new Color(0.88f, 0.16f, 0.24f, 1f);
@@ -253,7 +266,6 @@ public class EchoesPlayerController : MonoBehaviour
         radarPlotArea.offsetMin = new Vector2(14f, 14f);
         radarPlotArea.offsetMax = new Vector2(-14f, -34f);
 
-        // Subtle crosshair lines inside radar
         GameObject hLine = MakeBox(radarPlotArea, "CrossH", new Color(signalTeal.r, signalTeal.g, signalTeal.b, 0.14f));
         RectTransform hlLineRt = hLine.GetComponent<RectTransform>();
         hlLineRt.anchorMin = new Vector2(0f, 0.5f);
@@ -287,7 +299,57 @@ public class EchoesPlayerController : MonoBehaviour
         selfMarker = pGo.GetComponent<RectTransform>();
         selfMarker.sizeDelta = new Vector2(12f, 12f);
 
-        // 3. Center-Bottom Floating Action Prompt
+        // 3. Bottom-Right Recovered Story Card Popup
+        storyCardPanel = MakeBox(cGo.transform, "StoryCardPopup", glassDark);
+        RectTransform scRt = storyCardPanel.GetComponent<RectTransform>();
+        scRt.anchorMin = new Vector2(1f, 0f);
+        scRt.anchorMax = new Vector2(1f, 0f);
+        scRt.pivot = new Vector2(1f, 0f);
+        scRt.anchoredPosition = new Vector2(-32f, 32f);
+        scRt.sizeDelta = new Vector2(540f, 152f);
+
+        GameObject scTopBar = MakeBox(storyCardPanel.transform, "StoryTopAccent", signalAmber);
+        RectTransform sctRt = scTopBar.GetComponent<RectTransform>();
+        sctRt.anchorMin = new Vector2(0f, 1f);
+        sctRt.anchorMax = new Vector2(1f, 1f);
+        sctRt.pivot = new Vector2(0.5f, 1f);
+        sctRt.anchoredPosition = Vector2.zero;
+        sctRt.sizeDelta = new Vector2(0f, 3f);
+
+        storyCodeLabel = MakeText(storyCardPanel.transform, "StoryCode", "RECOVERED LOG", uiFont, 11, FontStyle.Bold, signalTeal, TextAnchor.MiddleLeft);
+        RectTransform sccRt = storyCodeLabel.GetComponent<RectTransform>();
+        sccRt.anchorMin = new Vector2(0f, 1f);
+        sccRt.anchorMax = new Vector2(1f, 1f);
+        sccRt.pivot = new Vector2(0f, 1f);
+        sccRt.anchoredPosition = new Vector2(18f, -10f);
+        sccRt.sizeDelta = new Vector2(-36f, 16f);
+
+        storyTitleLabel = MakeText(storyCardPanel.transform, "StoryTitle", "", uiFont, 17, FontStyle.Bold, signalAmber, TextAnchor.MiddleLeft);
+        RectTransform sttRt = storyTitleLabel.GetComponent<RectTransform>();
+        sttRt.anchorMin = new Vector2(0f, 1f);
+        sttRt.anchorMax = new Vector2(1f, 1f);
+        sttRt.pivot = new Vector2(0f, 1f);
+        sttRt.anchoredPosition = new Vector2(18f, -28f);
+        sttRt.sizeDelta = new Vector2(-36f, 24f);
+
+        storyBodyLabel = MakeText(storyCardPanel.transform, "StoryBody", "", uiFont, 14, FontStyle.Normal, Color.white, TextAnchor.UpperLeft);
+        RectTransform sbRt = storyBodyLabel.GetComponent<RectTransform>();
+        sbRt.anchorMin = new Vector2(0f, 0f);
+        sbRt.anchorMax = new Vector2(1f, 1f);
+        sbRt.pivot = new Vector2(0f, 1f);
+        sbRt.anchoredPosition = new Vector2(18f, -58f);
+        sbRt.sizeDelta = new Vector2(-36f, 68f);
+
+        Text storyHint = MakeText(storyCardPanel.transform, "StoryHint", "[L] PIN / HIDE LOG", uiFont, 11, FontStyle.Bold, new Color(0.65f, 0.72f, 0.8f), TextAnchor.LowerRight);
+        RectTransform shRt = storyHint.GetComponent<RectTransform>();
+        shRt.anchorMin = Vector2.zero;
+        shRt.anchorMax = Vector2.one;
+        shRt.offsetMin = new Vector2(14f, 8f);
+        shRt.offsetMax = new Vector2(-14f, -8f);
+
+        storyCardPanel.SetActive(false);
+
+        // 4. Center-Bottom Floating Action Prompt
         actionPromptPanel = MakeBox(cGo.transform, "PromptBar", glassDark);
         RectTransform apRt = actionPromptPanel.GetComponent<RectTransform>();
         apRt.anchorMin = new Vector2(0.5f, 0.22f);
@@ -306,7 +368,7 @@ public class EchoesPlayerController : MonoBehaviour
         FillRect(actionPromptLabel.GetComponent<RectTransform>());
         actionPromptPanel.SetActive(false);
 
-        // 4. Top-Center Cinematic Alert Strip
+        // 5. Top-Center Cinematic Alert Strip
         alertPanel = MakeBox(cGo.transform, "AlertStrip", glassDark);
         RectTransform alRt = alertPanel.GetComponent<RectTransform>();
         alRt.anchorMin = new Vector2(0.5f, 0.90f);
@@ -325,7 +387,7 @@ public class EchoesPlayerController : MonoBehaviour
         FillRect(alertLabel.GetComponent<RectTransform>());
         alertPanel.SetActive(false);
 
-        // 5. Ending Choice Overlay
+        // 6. Ending Choice Overlay
         endingPanel = MakeBox(cGo.transform, "EndingStrip", new Color(0.06f, 0.02f, 0.04f, 0.92f));
         RectTransform ebRt = endingPanel.GetComponent<RectTransform>();
         ebRt.anchorMin = new Vector2(0.5f, 0.52f);
@@ -364,7 +426,7 @@ public class EchoesPlayerController : MonoBehaviour
         t.fontStyle = st;
         t.color = col;
         t.alignment = al;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Overflow;
 
         Shadow sh = go.AddComponent<Shadow>();
@@ -379,6 +441,15 @@ public class EchoesPlayerController : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
+    }
+
+    private void ShowStoryCard(string code, string title, string body, float duration = -1f)
+    {
+        storyCardCode = code;
+        storyCardTitle = title;
+        storyCardBody = body;
+        storyCardLeft = duration > 0f ? duration : storyCardDuration;
+        storyCardPinned = false;
     }
 
     private void Start()
@@ -433,10 +504,10 @@ public class EchoesPlayerController : MonoBehaviour
         PostAlert("RESPAWNED  •  Vital Blood Restored (100/100)", 4f);
     }
 
-    private void PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look)
+    private void PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool toggleLog, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look)
     {
         h = 0f; v = 0f;
-        sprint = false; jump = false; actE = false; toggleM = false;
+        sprint = false; jump = false; actE = false; toggleM = false; toggleLog = false;
         healKey = false; hurtKey = false; respawnKey = false;
         pick1 = false; pick2 = false;
         look = Vector2.zero;
@@ -455,6 +526,7 @@ public class EchoesPlayerController : MonoBehaviour
             jump = kb.spaceKey.wasPressedThisFrame;
             actE = kb.eKey.wasPressedThisFrame;
             toggleM = kb.mKey.wasPressedThisFrame;
+            toggleLog = kb.lKey.wasPressedThisFrame;
             healKey = kb.hKey.wasPressedThisFrame;
             hurtKey = kb.kKey.wasPressedThisFrame;
             respawnKey = kb.rKey.wasPressedThisFrame;
@@ -479,6 +551,7 @@ public class EchoesPlayerController : MonoBehaviour
         jump = jump || Input.GetKeyDown(KeyCode.Space);
         actE = actE || Input.GetKeyDown(KeyCode.E);
         toggleM = toggleM || Input.GetKeyDown(KeyCode.M);
+        toggleLog = toggleLog || Input.GetKeyDown(KeyCode.L);
         healKey = healKey || Input.GetKeyDown(KeyCode.H);
         hurtKey = hurtKey || Input.GetKeyDown(KeyCode.K);
         respawnKey = respawnKey || Input.GetKeyDown(KeyCode.R);
@@ -503,9 +576,28 @@ public class EchoesPlayerController : MonoBehaviour
             if (alertLeft <= 0f) { alertLeft = 0f; alertLine = ""; }
         }
 
-        PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look);
+        if (!storyCardPinned && storyCardLeft > 0f)
+        {
+            storyCardLeft -= Time.deltaTime;
+            if (storyCardLeft <= 0f) storyCardLeft = 0f;
+        }
+
+        PollControls(out float h, out float v, out bool sprint, out bool jump, out bool actE, out bool toggleM, out bool toggleLog, out bool healKey, out bool hurtKey, out bool respawnKey, out bool pick1, out bool pick2, out Vector2 look);
 
         if (toggleM) miniMapVisible = !miniMapVisible;
+
+        if (toggleLog && !string.IsNullOrEmpty(storyCardTitle))
+        {
+            if (storyCardPinned)
+            {
+                storyCardPinned = false;
+                storyCardLeft = 0f;
+            }
+            else
+            {
+                storyCardPinned = true;
+            }
+        }
 
         if (isDead)
         {
@@ -523,6 +615,7 @@ public class EchoesPlayerController : MonoBehaviour
             {
                 awaitingEnding = false; done4 = true; currentStage = 4;
                 PostAlert("ENDING A  •  Frequency 09.4 Answered — Anchor Node Active", 12f);
+                ShowStoryCard("TRANSMISSION // ENDING A", "THE ANCHOR ECHO", "You answered Frequency 09.4. The island's relay hums awake as your voice joins the signal.", 14f);
                 UpdateHudDisplay();
                 return;
             }
@@ -530,6 +623,7 @@ public class EchoesPlayerController : MonoBehaviour
             {
                 awaitingEnding = false; done4 = true; currentStage = 4;
                 PostAlert("ENDING B  •  Signal 09.4 Cut — Escape Beacon Ready", 12f);
+                ShowStoryCard("TRANSMISSION // ENDING B", "SILENT HORIZON", "You severed Frequency 09.4. The amplifier goes dark while the extraction beacon lights the shore.", 14f);
                 UpdateHudDisplay();
                 return;
             }
@@ -649,6 +743,11 @@ public class EchoesPlayerController : MonoBehaviour
             inActiveZoneRange = false;
             hoveredPrompt = "";
             ChangeBlood(20f, "ZONE 01 COMPLETE  •  Log #1 & Blood +20");
+            ShowStoryCard(
+                "RECOVERED LOG #01  //  BEACH CRATE",
+                "SUPPLY MANIFEST & STATIC",
+                "\"If you find this crate on the shore, cross the river bridge. The old houses still hold the power line.\""
+            );
         }
         else if (stage == 2 && done1 && !done2)
         {
@@ -659,6 +758,11 @@ public class EchoesPlayerController : MonoBehaviour
             inActiveZoneRange = false;
             hoveredPrompt = "";
             ChangeBlood(20f, "ZONE 02 COMPLETE  •  Speed Boost & Blood +20");
+            ShowStoryCard(
+                "RECOVERED LOG #02  //  RIVER BRIDGE",
+                "SURGE ADRENALINE",
+                "Crossing the span triggers a short burst of movement speed. Follow the cables toward the abandoned settlement."
+            );
         }
         else if (stage == 3 && done2 && !done3)
         {
@@ -667,6 +771,11 @@ public class EchoesPlayerController : MonoBehaviour
             inActiveZoneRange = false;
             hoveredPrompt = "";
             ChangeBlood(20f, "ZONE 03 COMPLETE  •  Freq 09.4 Clue & Blood +20");
+            ShowStoryCard(
+                "RECOVERED LOG #03  //  CABLE & OLD HOUSES",
+                "FREQUENCY 09.4 TUNING",
+                "The wiring links the old houses to the amplifier unit. Tune in to 09.4 at the radio anchor to decide the signal's fate."
+            );
         }
         else if (stage == 4 && done3 && !done4 && !awaitingEnding)
         {
@@ -675,6 +784,12 @@ public class EchoesPlayerController : MonoBehaviour
             inActiveZoneRange = false;
             hoveredPrompt = "";
             PostAlert("ZONE 04 REACHED  •  FREQUENCY 09.4 LOCKED IN", 12f);
+            ShowStoryCard(
+                "LIVE SIGNAL  //  FREQUENCY 09.4",
+                "FINAL CHOICE AWAITS",
+                "A clear voice echoes through the receiver. Press [1] to answer Frequency 09.4 or [2] to cut the signal.",
+                14f
+            );
         }
     }
 
@@ -742,6 +857,18 @@ public class EchoesPlayerController : MonoBehaviour
                     if (exists) zoneMarkers[i].anchoredPosition = WorldToPlot(anchors[i].position);
                 }
                 if (selfMarker != null) selfMarker.anchoredPosition = WorldToPlot(transform.position);
+            }
+        }
+
+        if (storyCardPanel != null)
+        {
+            bool showCard = !string.IsNullOrEmpty(storyCardTitle) && (storyCardPinned || storyCardLeft > 0f);
+            storyCardPanel.SetActive(showCard);
+            if (showCard)
+            {
+                if (storyCodeLabel != null) storyCodeLabel.text = storyCardCode + (storyCardPinned ? "  [PINNED]" : "");
+                if (storyTitleLabel != null) storyTitleLabel.text = storyCardTitle;
+                if (storyBodyLabel != null) storyBodyLabel.text = storyCardBody;
             }
         }
 
