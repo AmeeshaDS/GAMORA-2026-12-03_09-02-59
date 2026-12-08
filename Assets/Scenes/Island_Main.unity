@@ -14,10 +14,10 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_Fog: 1
+  m_FogColor: {r: 0.23921569, g: 0.30588236, b: 0.36862746, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.01
+  m_FogDensity: 0.008
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
@@ -860,15 +860,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cb2f63f00845a3b42a5cfc78782f30a6, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.16
+      value: -2.989746
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cb2f63f00845a3b42a5cfc78782f30a6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.41
+      value: 0.8092804
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cb2f63f00845a3b42a5cfc78782f30a6, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 36.2
+      value: 36.476425
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cb2f63f00845a3b42a5cfc78782f30a6, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1168,6 +1168,11 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
   m_PrefabInstance: {fileID: 266806082}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &282618215 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
+  m_PrefabInstance: {fileID: 1761336338}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &314598151
 PrefabInstance:
@@ -4002,6 +4007,7 @@ GameObject:
   - component: {fileID: 1023747497}
   - component: {fileID: 1023747499}
   - component: {fileID: 1023747498}
+  - component: {fileID: 1023747500}
   m_Layer: 0
   m_Name: Player_Rig
   m_TagString: Untagged
@@ -4102,7 +4108,7 @@ MonoBehaviour:
   zone1Anchor: {fileID: 36132024}
   zone2Anchor: {fileID: 1982288086}
   zone3Anchor: {fileID: 2097912203}
-  zone4Anchor: {fileID: 1578603448}
+  zone4Anchor: {fileID: 282618215}
 --- !u!114 &1023747498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4116,7 +4122,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EchoesProceduralAudio
   ambientVolume: 0.05
+  footstepVolume: 0.28
+  eerieVolume: 0.45
   sfxVolume: 0.55
+  minEerieInterval: 12
+  maxEerieInterval: 26
+  eerieMinDistance: 8
+  eerieMaxDistance: 20
+  customEerieClips:
+  - {fileID: 8300000, guid: 88c0c2570d138584ba77ba5a114a8274, type: 3}
+  - {fileID: 8300000, guid: edc46206414b65d4fa841b5bfe4687fc, type: 3}
+  - {fileID: 8300000, guid: 0fa6875069b9689409875f1f9b23ac3f, type: 3}
+  - {fileID: 8300000, guid: 6dc452b073d345e40845ac1502232871, type: 3}
+  customWalkClips: []
+  customSprintClips: []
+  walkStepInterval: 0.48
+  sprintStepInterval: 0.3
+  radioProximityRange: 28
 --- !u!82 &1023747499
 AudioSource:
   m_ObjectHideFlags: 0
@@ -4214,6 +4236,33 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1023747500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1023747493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33efb75439be0a140881f3b3fcb0413e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EchoesEndingScreen
+  gameTag: FREQUENCY 09.4
+  choiceTitle: CHOOSE THE SIGNAL'S FATE
+  choiceSubtitle: "[1] ANSWER FREQ 09.4 (ENDING A)     \u2022     [2] CUT SIGNAL (ENDING B)"
+  choiceHint: AWAITING TRANSMISSION CHOICE
+  endingATitle: "ENDING A  \u2022  THE ANCHOR ECHO"
+  endingASubtitle: 'You answered Frequency 09.4.
+
+    The island''s relay hums awake as your voice joins the signal.'
+  endingBTitle: "ENDING B  \u2022  SILENT HORIZON"
+  endingBSubtitle: 'You severed Frequency 09.4.
+
+    The amplifier goes dark while the extraction beacon lights the shore.'
+  completionHint: "OBJECTIVES 4/4 COMPLETE  \u2022  PRESS [R] TO PLAY AGAIN"
+  teamCreditLine: "DEVELOPED BY TEAM APEX  \u2022  UNITY 6 PROTOTYPE"
+  triggerDistance: 4.2
 --- !u!1001 &1050852588
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6369,13 +6418,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1617315073}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalRotation: {x: 0.12607859, y: -0.2566048, z: 0.03378265, w: 0.9576622}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2145766416}
-  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 15, y: -30, z: 0}
 --- !u!114 &1617315075
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6415,8 +6464,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 0.7764706, g: 0.84705883, b: 0.9098039, a: 1}
+  m_Intensity: 0.7
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -6913,16 +6962,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 42.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 37.19298
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 37.19298
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 679.7
+      value: 840
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 15.64607
+      value: 81.92
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 806.5
+      value: 245.78
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -6951,6 +7012,10 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: a44b3b1f6cdbeea4ca203fff7b9d09e7, type: 3}
       propertyPath: m_Name
