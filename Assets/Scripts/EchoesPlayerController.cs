@@ -33,7 +33,7 @@ public class EchoesPlayerController : MonoBehaviour
 
     [Header("Dangerous Zones (4)")]
     public Transform dangerZone1Anchor;
-    public float dangerZone1Radius = 100000f;
+    public float dangerZone1Radius = 25f;
     public Transform dangerZone2Anchor;
     public float dangerZone2Radius = 25f;
     public Transform dangerZone3Anchor;
@@ -79,6 +79,9 @@ public class EchoesPlayerController : MonoBehaviour
     private bool done4;
     private int currentStage;
     private bool awaitingEnding;
+
+    private Transform collectedCableTransform;
+    private Vector3 collectedCableScale = Vector3.one;
 
     private bool inActiveZoneRange;
     private bool inDangerZone;
@@ -536,6 +539,11 @@ public class EchoesPlayerController : MonoBehaviour
         peakY = respawnPos.y;
         inDangerZone = false;
 
+        if (!done3 && collectedCableTransform != null)
+        {
+            collectedCableTransform.localScale = collectedCableScale;
+        }
+
         if (charCtrl != null) charCtrl.enabled = false;
         transform.position = respawnPos;
         if (charCtrl != null) charCtrl.enabled = true;
@@ -817,7 +825,10 @@ public class EchoesPlayerController : MonoBehaviour
         if (dist <= interactRange)
         {
             inActiveZoneRange = true;
-            hoveredPrompt = "[E]   COMPLETE ZONE 0" + stageNumber + "  •  " + activeAnchor.name.ToUpper();
+            if (currentStage == 2)
+                hoveredPrompt = "[E]   COLLECT POWER CABLE  •  " + activeAnchor.name.ToUpper();
+            else
+                hoveredPrompt = "[E]   COMPLETE ZONE 0" + stageNumber + "  •  " + activeAnchor.name.ToUpper();
         }
         else if (!inDangerZone && dist <= interactRange * 2.5f)
         {
@@ -858,15 +869,22 @@ public class EchoesPlayerController : MonoBehaviour
         }
         else if (stage == 3 && done2 && !done3)
         {
+            if (zone3Anchor != null)
+            {
+                collectedCableTransform = zone3Anchor;
+                collectedCableScale = collectedCableTransform.localScale;
+                collectedCableTransform.localScale = Vector3.zero;
+            }
+
             done3 = true;
             currentStage = 3;
             inActiveZoneRange = false;
             hoveredPrompt = "";
-            ChangeBlood(20f, "ZONE 03 COMPLETE  •  Freq 09.4 Clue & Blood +20");
+            ChangeBlood(20f, "POWER CABLE COLLECTED  •  Freq 09.4 Clue & Blood +20");
             ShowStoryCard(
-                "RECOVERED LOG #03  //  CABLE & OLD HOUSES",
+                "RECOVERED LOG #03  //  POWER CABLE COLLECTED",
                 "FREQUENCY 09.4 TUNING",
-                "The wiring links the old houses to the amplifier unit. Tune in to 09.4 at the radio anchor to decide the signal's fate."
+                "You recovered the power cable from the old houses. Head to the radio anchor to tune into Frequency 09.4 and decide the signal's fate."
             );
         }
         else if (stage == 4 && done3 && !done4 && !awaitingEnding)
@@ -901,7 +919,7 @@ public class EchoesPlayerController : MonoBehaviour
         {
             (done1 ? "✓ " : (currentStage == 0 ? "▸ " : "· ")) + "01. Crate  →  Log #1",
             (done2 ? "✓ " : (currentStage == 1 ? "▸ " : "· ")) + "02. Bridge  →  Speed Boost",
-            (done3 ? "✓ " : (currentStage == 2 ? "▸ " : "· ")) + "03. Cable / House  →  09.4 Clue",
+            (done3 ? "✓ " : (currentStage == 2 ? "▸ " : "· ")) + "03. Collect Cable  →  09.4 Clue",
             (done4 ? "✓ " : (currentStage == 3 ? "▸ " : "· ")) + "04. Radio / Amp  →  Ending A / B"
         };
         bool[] flags = { done1, done2, done3, done4 };
