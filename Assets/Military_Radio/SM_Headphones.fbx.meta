@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Headphones
-    second: {fileID: 2100000, guid: 7c5f88d0a55256e4a8c179b55ee24eba, type: 2}
+    second: {fileID: 2100000, guid: 5df9e3a954bf85c46b4a573f6d57ec60, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

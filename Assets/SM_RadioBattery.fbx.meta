@@ -3,7 +3,12 @@ guid: 22b0dd78c11901948bdcf014267e81ac
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Radio_2.001
+    second: {fileID: 2100000, guid: 47616bd0cda748d4cbedcfc908506b9d, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0
