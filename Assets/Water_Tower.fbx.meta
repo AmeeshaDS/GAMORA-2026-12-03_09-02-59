@@ -3,7 +3,12 @@ guid: 2ffea7024087d364bb33cbfe82dd052f
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Water_tower
+    second: {fileID: 2100000, guid: 422d5cf581ebdc74a8083fe2cfc1608c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
