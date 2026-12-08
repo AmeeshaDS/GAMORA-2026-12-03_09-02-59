@@ -3,7 +3,12 @@ guid: 43fc0341ccaa43043a54d8bbdcb48682
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: HandheltRadio.002
+    second: {fileID: 2100000, guid: d92ef32394b5f474385d74b565a7bdd7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

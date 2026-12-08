@@ -3,7 +3,12 @@ guid: fec5e9ecb651ed64196c33cac895f1df
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Headphones
+    second: {fileID: 2100010, guid: 47616bd0cda748d4cbedcfc908506b9d, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,17 @@ guid: a44b3b1f6cdbeea4ca203fff7b9d09e7
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ampfilter_First
+    second: {fileID: 2100000, guid: 34624edaccd9d704a95ed404d919b492, type: 3}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ampfilter_Second
+    second: {fileID: 2100010, guid: 47616bd0cda748d4cbedcfc908506b9d, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

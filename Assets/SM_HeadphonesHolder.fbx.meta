@@ -3,7 +3,12 @@ guid: 6dd02f4f745a53a4fa5f28b726725eae
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: HeadphoneHolder
+    second: {fileID: 2100000, guid: 103452366d84a9a4ca1f5e497b89d304, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
