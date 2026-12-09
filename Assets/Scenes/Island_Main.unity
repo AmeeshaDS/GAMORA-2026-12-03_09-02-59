@@ -4563,6 +4563,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: edc46206414b65d4fa841b5bfe4687fc, type: 3}
   - {fileID: 8300000, guid: 0fa6875069b9689409875f1f9b23ac3f, type: 3}
   - {fileID: 8300000, guid: 6dc452b073d345e40845ac1502232871, type: 3}
+  - {fileID: 8300000, guid: 831de5aae19602f4f9a6e37323dfe782, type: 3}
   customWalkClips: []
   customSprintClips: []
   walkStepInterval: 0.48
@@ -4677,21 +4678,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33efb75439be0a140881f3b3fcb0413e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EchoesEndingScreen
-  gameTag: FREQUENCY 09.4
+  gameTag: ECHOES OF FREQUENCY  //  GAMORA 2026  //  FREQ 09.4
+  signalHeader: "SIGNAL INTERCEPT  \u2022  FREQ 09.4 MHz"
   choiceTitle: CHOOSE THE SIGNAL'S FATE
   choiceSubtitle: "[1] ANSWER FREQ 09.4 (ENDING A)     \u2022     [2] CUT SIGNAL (ENDING B)"
   choiceHint: AWAITING TRANSMISSION CHOICE
   endingATitle: "ENDING A  \u2022  THE ANCHOR ECHO"
+  endingABadge: "ENDING A  \u2022  SIGNAL AMPLIFIED"
   endingASubtitle: 'You answered Frequency 09.4.
 
     The island''s relay hums awake as your voice joins the signal.'
   endingBTitle: "ENDING B  \u2022  SILENT HORIZON"
+  endingBBadge: "ENDING B  \u2022  SIGNAL SEVERED"
   endingBSubtitle: 'You severed Frequency 09.4.
 
     The amplifier goes dark while the extraction beacon lights the shore.'
-  completionHint: "OBJECTIVES 4/4 COMPLETE  \u2022  PRESS [R] TO PLAY AGAIN"
-  teamCreditLine: "DEVELOPED BY TEAM APEX  \u2022  UNITY 6 PROTOTYPE"
-  triggerDistance: 4.2
+  voiceAudioSource: {fileID: 0}
+  endingAVoiceNote: {fileID: 8300000, guid: 88358848b0c58e24ca4f9f634aab9592, type: 3}
+  endingBVoiceNote: {fileID: 8300000, guid: f02f1f8b5846ae34a8a3ddd512cbdd3a, type: 3}
+  endScreenHoldSeconds: 2
+  blackoutFadeSpeed: 1.2
+  endScreenLabel: THE END
+  endLabelFadeSpeed: 1.5
+  minBlackoutHoldBeforeReplay: 2
+  completionHint: "OBJECTIVES COMPLETE  \u2022  PRESS [R] TO PLAY AGAIN"
+  devHeader: DEVELOPED BY TEAM APEX
+  triggerDistance: 8
 --- !u!1001 &1050852588
 PrefabInstance:
   m_ObjectHideFlags: 0
